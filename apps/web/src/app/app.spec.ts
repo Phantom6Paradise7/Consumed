@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { ComponentFixture } from '@angular/core/testing';
-import type { Item, Result } from './core/bridge';
+import { vi } from 'vitest';
+import type { Item, ProfileImageKind, Result } from './core/bridge';
 import { CONSUMED_BRIDGE, type ConsumedBridge } from './core/bridge';
 import { App } from './app';
 
@@ -12,7 +13,10 @@ function failure<T>(message: string): Promise<Result<T>> {
   });
 }
 
-function createBridge(overrides: Partial<ConsumedBridge['vault']> = {}): ConsumedBridge {
+function createBridge(
+  overrides: Partial<ConsumedBridge['vault']> = {},
+  profile: Partial<ConsumedBridge['profile']> = {},
+): ConsumedBridge {
   return {
     vault: {
       current: async () => ({ ok: true, value: null }),
@@ -39,7 +43,25 @@ function createBridge(overrides: Partial<ConsumedBridge['vault']> = {}): Consume
         },
       }),
     },
+    profile: {
+      get: async () => ({ ok: true, value: { banner: null, avatar: null } }),
+      importImage: async () => ({ ok: true, value: null }),
+      remove: async (kind: ProfileImageKind) => ({ ok: true, value: { kind } }),
+      ...profile,
+    },
   };
+}
+
+async function drainMicrotasks(): Promise<void> {
+  for (let index = 0; index < 8; index += 1) {
+    await Promise.resolve();
+  }
+}
+
+async function settle(fixture: ComponentFixture<App>): Promise<void> {
+  await fixture.whenStable();
+  await drainMicrotasks();
+  await fixture.whenStable();
 }
 
 async function setup(bridge: ConsumedBridge): Promise<ComponentFixture<App>> {
@@ -49,7 +71,7 @@ async function setup(bridge: ConsumedBridge): Promise<ComponentFixture<App>> {
   }).compileComponents();
 
   const fixture = TestBed.createComponent(App);
-  await fixture.whenStable();
+  await settle(fixture);
 
   return fixture;
 }
@@ -79,7 +101,7 @@ describe('App', () => {
       }),
     );
 
-    expect(navigationLabels(fixture)).toEqual(['HOME', 'FILMS', 'BOOKS', 'STATISTICS']);
+    expect(navigationLabels(fixture)).toEqual(['INÍCIO', 'FILMES', 'LIVROS', 'ESTATÍSTICAS']);
     expect(host(fixture).querySelector('app-welcome')).toBeNull();
   });
 
@@ -159,7 +181,7 @@ describe('App', () => {
     button?.click();
     await fixture.whenStable();
 
-    expect(navigationLabels(fixture)).toEqual(['HOME', 'FILMS', 'BOOKS', 'STATISTICS']);
+    expect(navigationLabels(fixture)).toEqual(['INÍCIO', 'FILMES', 'LIVROS', 'ESTATÍSTICAS']);
     expect(host(fixture).querySelector('app-welcome')).toBeNull();
   });
 
@@ -178,5 +200,189 @@ describe('App', () => {
 
     expect(host(fixture).querySelector('app-welcome')).not.toBeNull();
     expect(host(fixture).textContent).toContain('Não foi possível abrir a pasta.');
+  });
+
+  it('should load the banner and avatar as media urls', async () => {
+    const fixture = await setup(
+      createBridge(
+        { current: async () => ({ ok: true, value: { path: '/tmp/cofre' } }) },
+        {
+          get: async () => ({
+            ok: true,
+            value: { banner: 'imagens/banner.png', avatar: 'imagens/avatar.png' },
+          }),
+        },
+      ),
+    );
+
+    expect(host(fixture).querySelector('button.banner-target img')?.getAttribute('src')).toBe(
+      'media://vault/banner.png',
+    );
+    expect(host(fixture).querySelector('button.avatar-target img')?.getAttribute('src')).toBe(
+      'media://vault/avatar.png',
+    );
+  });
+
+  it('should not render remove buttons without images', async () => {
+    const fixture = await setup(
+      createBridge({ current: async () => ({ ok: true, value: { path: '/tmp/cofre' } }) }),
+    );
+
+    expect(host(fixture).querySelector('.remove-banner')).toBeNull();
+    expect(host(fixture).querySelector('.remove-avatar')).toBeNull();
+  });
+
+  it('should import a new banner when the banner is clicked', async () => {
+    const importImage = vi.fn(async (_kind: ProfileImageKind) => ({
+      ok: true as const,
+      value: { path: 'imagens/novo-banner.png' },
+    }));
+    const fixture = await setup(
+      createBridge(
+        { current: async () => ({ ok: true, value: { path: '/tmp/cofre' } }) },
+        { importImage },
+      ),
+    );
+
+    host(fixture).querySelector<HTMLButtonElement>('button.banner-target')?.click();
+    await settle(fixture);
+
+    expect(importImage).toHaveBeenCalledWith('banner');
+    expect(host(fixture).querySelector('button.banner-target img')?.getAttribute('src')).toBe(
+      'media://vault/novo-banner.png',
+    );
+  });
+
+  it('should import a new avatar when the avatar is clicked', async () => {
+    const importImage = vi.fn(async (_kind: ProfileImageKind) => ({
+      ok: true as const,
+      value: { path: 'imagens/nova-foto.png' },
+    }));
+    const fixture = await setup(
+      createBridge(
+        { current: async () => ({ ok: true, value: { path: '/tmp/cofre' } }) },
+        { importImage },
+      ),
+    );
+
+    host(fixture).querySelector<HTMLButtonElement>('button.avatar-target')?.click();
+    await settle(fixture);
+
+    expect(importImage).toHaveBeenCalledWith('avatar');
+    expect(host(fixture).querySelector('button.avatar-target img')?.getAttribute('src')).toBe(
+      'media://vault/nova-foto.png',
+    );
+  });
+
+  it('should remove the banner and clear it', async () => {
+    const remove = vi.fn(async (kind: ProfileImageKind) => ({
+      ok: true as const,
+      value: { kind },
+    }));
+    const fixture = await setup(
+      createBridge(
+        { current: async () => ({ ok: true, value: { path: '/tmp/cofre' } }) },
+        {
+          get: async () => ({
+            ok: true,
+            value: { banner: 'imagens/banner.png', avatar: null },
+          }),
+          remove,
+        },
+      ),
+    );
+
+    const button = host(fixture).querySelector<HTMLButtonElement>('button.remove-banner');
+
+    expect(button).not.toBeNull();
+    button?.click();
+    await settle(fixture);
+
+    expect(remove).toHaveBeenCalledWith('banner');
+    expect(host(fixture).querySelector('button.banner-target img')).toBeNull();
+    expect(host(fixture).querySelector('button.remove-banner')).toBeNull();
+  });
+
+  it('should remove the avatar and clear it', async () => {
+    const remove = vi.fn(async (kind: ProfileImageKind) => ({
+      ok: true as const,
+      value: { kind },
+    }));
+    const fixture = await setup(
+      createBridge(
+        { current: async () => ({ ok: true, value: { path: '/tmp/cofre' } }) },
+        {
+          get: async () => ({
+            ok: true,
+            value: { banner: null, avatar: 'imagens/avatar.png' },
+          }),
+          remove,
+        },
+      ),
+    );
+
+    const button = host(fixture).querySelector<HTMLButtonElement>('button.remove-avatar');
+
+    expect(button).not.toBeNull();
+    button?.click();
+    await settle(fixture);
+
+    expect(remove).toHaveBeenCalledWith('avatar');
+    expect(host(fixture).querySelector('button.avatar-target img')).toBeNull();
+    expect(host(fixture).querySelector('button.remove-avatar')).toBeNull();
+  });
+
+  it('should show the import error in Portuguese', async () => {
+    const fixture = await setup(
+      createBridge(
+        { current: async () => ({ ok: true, value: { path: '/tmp/cofre' } }) },
+        { importImage: () => failure('Formato de imagem não suportado.') },
+      ),
+    );
+
+    host(fixture).querySelector<HTMLButtonElement>('button.banner-target')?.click();
+    await settle(fixture);
+
+    expect(host(fixture).querySelector('.profile-error')?.textContent).toContain(
+      'Formato de imagem não suportado.',
+    );
+  });
+
+  it('should show a profile error without breaking the navigation', async () => {
+    const fixture = await setup(
+      createBridge(
+        { current: async () => ({ ok: true, value: { path: '/tmp/cofre' } }) },
+        { get: () => failure('Falha ao carregar o perfil.') },
+      ),
+    );
+
+    expect(navigationLabels(fixture)).toEqual(['INÍCIO', 'FILMES', 'LIVROS', 'ESTATÍSTICAS']);
+    expect(host(fixture).querySelector('.profile-error')?.textContent).toContain(
+      'Falha ao carregar o perfil.',
+    );
+  });
+
+  it('should keep the current banner when the import is cancelled', async () => {
+    const importImage = vi.fn(async () => ({ ok: true as const, value: null }));
+    const fixture = await setup(
+      createBridge(
+        { current: async () => ({ ok: true, value: { path: '/tmp/cofre' } }) },
+        {
+          get: async () => ({
+            ok: true,
+            value: { banner: 'imagens/banner.png', avatar: null },
+          }),
+          importImage,
+        },
+      ),
+    );
+
+    host(fixture).querySelector<HTMLButtonElement>('button.banner-target')?.click();
+    await settle(fixture);
+
+    expect(importImage).toHaveBeenCalledWith('banner');
+    expect(host(fixture).querySelector('button.banner-target img')?.getAttribute('src')).toBe(
+      'media://vault/banner.png',
+    );
   });
 });

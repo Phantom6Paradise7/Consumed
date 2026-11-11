@@ -1,5 +1,5 @@
 import { test, expect, _electron as electron } from '@playwright/test';
-import type { ElectronApplication } from '@playwright/test';
+import type { ElectronApplication, Locator } from '@playwright/test';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -14,6 +14,14 @@ const appVersion = (
 
 const apps: ElectronApplication[] = [];
 const tempDirs: string[] = [];
+
+const englishWords = ['HOME', 'FILMS', 'BOOKS', 'STATISTICS', 'LAST 5', 'Search'];
+
+async function expectNoEnglishText(locator: Locator): Promise<void> {
+  for (const word of englishWords) {
+    await expect(locator).not.toContainText(word);
+  }
+}
 
 function tempDir(prefix: string): string {
   const dir = mkdtempSync(join(tmpdir(), prefix));
@@ -72,6 +80,7 @@ test('primeira execução pede a pasta do cofre', async () => {
 
   await expect(window.getByRole('button', { name: 'Escolher pasta do cofre' })).toBeVisible();
   await expect(window.getByRole('heading', { name: 'Bem-vindo ao Consumed' })).toBeVisible();
+  await expectNoEnglishText(window.locator('body'));
 });
 
 test('cofre salvo apagado pede uma nova pasta sem recriar a antiga', async () => {
@@ -173,4 +182,58 @@ test('cadastra, abre, edita e exclui um livro pelo aplicativo', async () => {
 
   await expect(window.getByText('Nenhum item encontrado.')).toBeVisible();
   await expect(window.getByText('A Ilha Misteriosa (edição)')).toHaveCount(0);
+});
+
+test('exibe a navegação e as telas em pt-BR', async () => {
+  const vault = tempDir('consumed-vault-');
+  const app = await launch({ vault });
+  const window = await app.firstWindow();
+
+  const navbar = window.locator('nav.navbar');
+  await expect(navbar).toContainText('INÍCIO');
+  await expect(navbar).toContainText('FILMES');
+  await expect(navbar).toContainText('LIVROS');
+  await expect(navbar).toContainText('ESTATÍSTICAS');
+
+  await expect(window.getByRole('button', { name: 'Alterar imagem do banner' })).toBeVisible();
+  await expect(window.getByRole('button', { name: 'Alterar foto de perfil' })).toBeVisible();
+  await expectNoEnglishText(window.locator('body'));
+
+  await window.getByRole('button', { name: '+ Adicionar' }).click();
+  const createDialog = window.getByRole('dialog');
+  await expect(createDialog).toBeVisible();
+  await expectNoEnglishText(createDialog);
+  await createDialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(createDialog).toBeHidden();
+
+  await window.getByRole('button', { name: '+ Adicionar' }).click();
+  const itemDialog = window.getByRole('dialog');
+  await itemDialog.getByLabel('Tipo').selectOption('livro');
+  await itemDialog.getByLabel('Título').fill('Teste pt-BR');
+  await itemDialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(itemDialog).toBeHidden();
+
+  await window.locator('app-item-card').filter({ hasText: 'Teste pt-BR' }).click();
+  await expect(window.getByRole('heading', { name: 'Teste pt-BR' })).toBeVisible();
+  await expectNoEnglishText(window.locator('body'));
+  await expect(window.getByRole('button', { name: 'Voltar' })).toBeVisible();
+  await expect(window.getByRole('button', { name: 'Editar' })).toBeVisible();
+  await expect(window.getByRole('button', { name: 'Excluir' })).toBeVisible();
+
+  await window.getByRole('button', { name: 'Excluir' }).click();
+  const confirmDialog = window.getByRole('dialog');
+  await expect(confirmDialog).toBeVisible();
+  await expectNoEnglishText(confirmDialog);
+  await confirmDialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(confirmDialog).toBeHidden();
+
+  async function checkScreen(linkName: string, heading: string): Promise<void> {
+    await window.getByRole('link', { name: linkName }).click();
+    await expect(window.getByRole('heading', { name: heading })).toBeVisible();
+    await expectNoEnglishText(window.locator('body'));
+  }
+
+  await checkScreen('FILMES', 'FILMES');
+  await checkScreen('LIVROS', 'LIVROS');
+  await checkScreen('ESTATÍSTICAS', 'ESTATÍSTICAS');
 });

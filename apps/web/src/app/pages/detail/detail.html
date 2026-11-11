@@ -66,18 +66,18 @@
           } }
         </div>
       </div>
-
-      <div class="actions">
-        <button type="button" class="secondary" (click)="goBack()">Voltar</button>
-        <button type="button" class="secondary" (click)="openForm()">Editar</button>
-        <button type="button" class="danger" (click)="openConfirm()">Excluir</button>
-      </div>
     </div>
   </div>
 
   @if (data.notes) {
   <p class="notes">{{ data.notes }}</p>
   }
+
+  <div class="actions">
+    <button type="button" class="secondary" (click)="goBack()">Voltar</button>
+    <button type="button" class="secondary" (click)="openForm()">Editar</button>
+    <button type="button" class="danger" (click)="openConfirm()">Excluir</button>
+  </div>
 </article>
 
 @if (formOpen()) {

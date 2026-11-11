@@ -46,6 +46,11 @@ function bridgeWith(list: ConsumedBridge['items']['list']): ConsumedBridge {
         },
       }),
     },
+    profile: {
+      get: async () => ({ ok: true, value: { banner: null, avatar: null } }),
+      importImage: async () => ({ ok: true, value: null }),
+      remove: async (kind) => ({ ok: true, value: { kind } }),
+    },
   };
 }
 
