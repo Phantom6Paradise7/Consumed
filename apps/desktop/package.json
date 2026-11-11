@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@consumed/contract": "*",
-    "better-sqlite3": "13.0.3"
+    "better-sqlite3": "13.0.3",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@types/better-sqlite3": "9.6.0",
@@ -39,7 +40,9 @@
       }
     ],
     "asarUnpack": [
-      "**/node_modules/better-sqlite3/**"
+      "**/node_modules/better-sqlite3/**",
+      "**/node_modules/sharp/**",
+      "**/node_modules/@img/**"
     ],
     "linux": {
       "target": [
@@ -49,7 +52,7 @@
     },
     "executableName": "consumed"
   },
-  "description": "Registre filmes e livros que voc\u00ea j\u00e1 consumiu",
+  "description": "Registre filmes e livros que você já consumiu",
   "author": {
     "name": "George Junior",
     "email": "georgejrdev@users.noreply.github.com"
