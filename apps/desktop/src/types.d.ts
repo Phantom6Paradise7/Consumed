@@ -1,6 +1,14 @@
 import type { Item, ItemInput, MediaType, Result } from '@consumed/contract';
+import type { ProfileImageKind } from './vault-images';
+
+export type { ProfileImageKind };
 
 export type VersionChange = 'upgrade' | 'downgrade';
+
+export interface ProfileImages {
+  banner: string | null;
+  avatar: string | null;
+}
 
 export interface VaultInfo {
   path: string;
@@ -40,6 +48,11 @@ export interface ConsumedApi {
     delete(id: string): Promise<Result<{ id: string }>>;
     suggestions(type: MediaType): Promise<Result<ItemSuggestions>>;
     importImage(): Promise<Result<{ path: string } | null>>;
+  };
+  profile: {
+    get(): Promise<Result<ProfileImages>>;
+    importImage(kind: ProfileImageKind): Promise<Result<{ path: string } | null>>;
+    remove(kind: ProfileImageKind): Promise<Result<{ kind: ProfileImageKind }>>;
   };
 }
 

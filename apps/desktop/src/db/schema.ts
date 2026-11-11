@@ -31,4 +31,9 @@ CREATE TABLE IF NOT EXISTS item (
 CREATE INDEX IF NOT EXISTS idx_item_consumed_on ON item (consumed_on DESC);
 CREATE INDEX IF NOT EXISTS idx_item_type ON item (type);
 CREATE INDEX IF NOT EXISTS idx_item_title ON item (title COLLATE NOCASE);
+
+CREATE TABLE IF NOT EXISTS setting (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 `;

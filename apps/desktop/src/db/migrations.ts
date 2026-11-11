@@ -29,6 +29,13 @@ export const MIGRATIONS: Migration[] = [
       );
     },
   },
+  {
+    version: 2,
+    description: 'cria a tabela setting para configurações do cofre',
+    up(db): void {
+      db.exec('CREATE TABLE IF NOT EXISTS setting (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+    },
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS.reduce(

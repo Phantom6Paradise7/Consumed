@@ -1,6 +1,13 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { Item, ItemInput, MediaType, Result } from '@consumed/contract';
-import type { ConsumedApi, ItemSuggestions, ListOptions, VaultInfo } from './types';
+import type {
+  ConsumedApi,
+  ItemSuggestions,
+  ListOptions,
+  ProfileImageKind,
+  ProfileImages,
+  VaultInfo,
+} from './types';
 
 async function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
   const response = await ipcRenderer.invoke(channel, ...args);
@@ -20,6 +27,13 @@ const api: ConsumedApi = {
     delete: (id: string) => invoke<Result<{ id: string }>>('items:delete', id),
     suggestions: (type: MediaType) => invoke<Result<ItemSuggestions>>('items:suggestions', type),
     importImage: () => invoke<Result<{ path: string } | null>>('items:importImage'),
+  },
+  profile: {
+    get: () => invoke<Result<ProfileImages>>('profile:get'),
+    importImage: (kind: ProfileImageKind) =>
+      invoke<Result<{ path: string } | null>>('profile:importImage', kind),
+    remove: (kind: ProfileImageKind) =>
+      invoke<Result<{ kind: ProfileImageKind }>>('profile:remove', kind),
   },
 };
 
