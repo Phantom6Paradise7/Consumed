@@ -271,8 +271,9 @@ Each criterion is verifiable by an automated test, a command or a concrete obser
 - **Shell (D24):** Electron 45.2.3, with Angular 22 in the renderer.
 - **Sync:** **out of scope.** The app does not synchronise; sharing the folder is the user's
   responsibility.
-- **Distribution:** desktop installer; on Windows, signing is recommended (Smart App Control blocks
-  unsigned apps).
+- **Distribution (D35):** a single Linux artifact — the AppImage written to `release/` by
+  `npm run package`. There is no `.deb` and no Windows target; Windows signing would only matter if
+  that target were ever added.
 - **Monorepo:** kept — native shell + shared app, if there is more than one target.
 - **Versions pinned so far (Nov 2026):** Node 24 LTS (Angular 22 requires
   `^22.22.3 || ^24.15.0 || >=26`), TypeScript 6.0.x (Angular 22 requires `>=6.0 <6.1` — **TS 7 is
@@ -350,7 +351,7 @@ Each criterion is verifiable by an automated test, a command or a concrete obser
 | D32 | ESLint (Angular) + Prettier | The only one that analyses Angular templates, where most of the code is |
 | D33 | `electron-builder` | Less configuration for two targets |
 | D34 | GitHub Actions (`georgejrdev/Consumed`) | Remote confirmed in the repository |
-| D35 | Linux only (AppImage + deb) | The single user's system; Windows when there is a reason |
+| D35 | Linux only, and a single artifact: the AppImage (the `.deb` was dropped in Round 10) | The single user's system; Windows when there is a reason |
 | D42 | The year accepts BC as a negative integer (`-44` = 44 BC); zero is invalid | Books published before Christ exist; a negative integer preserves ordering and avoids an extra field |
 | D43 | Rating coloured by band in the detail screen | Quick reading of quality: 0–2 red, 3–5 orange, 6–8 yellow, 9–10 green; with no rating it stays neutral |
 | D44 | App version recorded in `<vault>/.consumed-meta.json` | Detects upgrade/downgrade and recommends a backup before opening a vault used by another version |
@@ -450,6 +451,7 @@ README at the root, in English, and localisation in `docs/human_guide`.
 | 2026-12-01 | Round 15: `.ai-instructions` v2.0.0 pack replaces `.ia-instructions`; single English README (D56, supersedes D50), `docs/spec` in English (D57), `DESIGN.md` absorbs `UI.md` (D58), AGPL-3.0-or-later (D59), `ci.yml` + `release.yml` (D60), design deviations recorded (D61), `.env.example` (D62); R15 and AC-50 rewritten, AC-61 to AC-69 | Compliance sweep requested by the user; the installed pack changed the documentation, license, environment and CI rules |
 | 2026-12-01 | **Round 15 compliance approved by the user** | Contract changes explicitly approved: README/D50, `docs/spec` language, license, workflows and the handling of the design deviations |
 | 2026-12-01 | Round 15 executed and verified: `LICENSE`, English `README.md`, `docs/human_guide/{en,pt-BR}/`, `DESIGN.md`, `.env.example`, `.gitignore`, `.prettierignore`, `ci.yml` + `release.yml`, `license` in four manifests, `typecheck` script, `docs/spec` in English; AC-61 to AC-69 checked | Execution of the approved plan; `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test`, `npm run build` and `npm run e2e` green, `aii check` ok |
+| 2026-12-01 | D35 and §9 corrected: the only artifact is the Linux AppImage produced by `npm run package` | The SPEC still advertised a `.deb` that the packaging config never produced and that Round 10 had already dropped |
 
 ## 14. Compliance with the `.ai-instructions` pack (Round 15)
 
