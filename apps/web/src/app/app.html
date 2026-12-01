@@ -12,21 +12,67 @@
   <p>{{ notice }}</p>
   <button type="button" class="notice-close" (click)="dismissVersionNotice()">Entendi</button>
 </section>
+} @if (profileError(); as message) {
+<p class="profile-error" role="alert">{{ message }}</p>
 }
 
-<section class="profile" aria-hidden="true">
+<section class="profile" aria-label="Imagens de perfil">
   <div class="profile-banner">
-    <div class="profile-circle"></div>
+    <button
+      type="button"
+      class="banner-target"
+      aria-label="Alterar imagem do banner"
+      (click)="chooseBanner()"
+    >
+      @if (bannerUrl(); as src) {
+      <img [src]="src" alt="" />
+      }
+    </button>
+
+    @if (bannerUrl()) {
+    <button
+      type="button"
+      class="remove remove-banner"
+      aria-label="Remover imagem do banner"
+      (click)="removeBanner()"
+    >
+      Remover
+    </button>
+    }
+
+    <div class="avatar-slot">
+      <button
+        type="button"
+        class="avatar-target"
+        aria-label="Alterar foto de perfil"
+        (click)="chooseAvatar()"
+      >
+        @if (avatarUrl(); as src) {
+        <img [src]="src" alt="" />
+        }
+      </button>
+
+      @if (avatarUrl()) {
+      <button
+        type="button"
+        class="remove remove-avatar"
+        aria-label="Remover foto de perfil"
+        (click)="removeAvatar()"
+      >
+        Remover
+      </button>
+      }
+    </div>
   </div>
 </section>
 
 <nav class="navbar" aria-label="Navegação principal">
   <a routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
-    >HOME</a
+    >INÍCIO</a
   >
-  <a routerLink="/films" routerLinkActive="active">FILMS</a>
-  <a routerLink="/books" routerLinkActive="active">BOOKS</a>
-  <a routerLink="/statistics" routerLinkActive="active">STATISTICS</a>
+  <a routerLink="/films" routerLinkActive="active">FILMES</a>
+  <a routerLink="/books" routerLinkActive="active">LIVROS</a>
+  <a routerLink="/statistics" routerLinkActive="active">ESTATÍSTICAS</a>
 </nav>
 
 <main class="content">

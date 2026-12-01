@@ -6,6 +6,8 @@ import {
   type ItemSuggestions,
   type ListOptions,
   type MediaType,
+  type ProfileImageKind,
+  type ProfileImages,
   type Result,
   type VaultInfo,
 } from './bridge';
@@ -48,6 +50,18 @@ export class Api {
 
   importImage(): Promise<Result<{ path: string } | null>> {
     return this.safe(() => this.bridge.items.importImage());
+  }
+
+  profile(): Promise<Result<ProfileImages>> {
+    return this.safe(() => this.bridge.profile.get());
+  }
+
+  importProfileImage(kind: ProfileImageKind): Promise<Result<{ path: string } | null>> {
+    return this.safe(() => this.bridge.profile.importImage(kind));
+  }
+
+  removeProfileImage(kind: ProfileImageKind): Promise<Result<{ kind: ProfileImageKind }>> {
+    return this.safe(() => this.bridge.profile.remove(kind));
   }
 
   private async safe<T>(call: () => Promise<Result<T>>): Promise<Result<T>> {

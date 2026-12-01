@@ -12,6 +12,13 @@ export type {
 
 export type VersionChange = 'upgrade' | 'downgrade';
 
+export type ProfileImageKind = 'banner' | 'avatar';
+
+export interface ProfileImages {
+  banner: string | null;
+  avatar: string | null;
+}
+
 export interface VaultInfo {
   path: string;
   appVersion?: string;
@@ -51,6 +58,11 @@ export interface ConsumedBridge {
     suggestions(type: MediaType): Promise<Result<ItemSuggestions>>;
     importImage(): Promise<Result<{ path: string } | null>>;
   };
+  profile: {
+    get(): Promise<Result<ProfileImages>>;
+    importImage(kind: ProfileImageKind): Promise<Result<{ path: string } | null>>;
+    remove(kind: ProfileImageKind): Promise<Result<{ kind: ProfileImageKind }>>;
+  };
 }
 
 declare global {
@@ -83,5 +95,10 @@ export const missingBridge: ConsumedBridge = {
     delete: () => rejected(),
     suggestions: () => rejected(),
     importImage: () => rejected(),
+  },
+  profile: {
+    get: () => rejected(),
+    importImage: () => rejected(),
+    remove: () => rejected(),
   },
 };

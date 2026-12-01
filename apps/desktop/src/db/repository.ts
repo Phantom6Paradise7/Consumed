@@ -491,6 +491,40 @@ export class ItemRepository {
     };
   }
 
+  getSetting(key: string): string | null {
+    let row: { value: string } | undefined;
+
+    try {
+      row = this.db.prepare('SELECT value FROM setting WHERE key = ?').get(key) as
+        { value: string } | undefined;
+    } catch (error) {
+      throw new RepositoryError('READ_FAILED', 'Não foi possível ler a configuração.', error);
+    }
+
+    return row === undefined ? null : row.value;
+  }
+
+  setSetting(key: string, value: string): void {
+    try {
+      this.db
+        .prepare(
+          `INSERT INTO setting (key, value) VALUES (?, ?)
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+        )
+        .run(key, value);
+    } catch (error) {
+      throw new RepositoryError('WRITE_FAILED', 'Não foi possível salvar a configuração.', error);
+    }
+  }
+
+  deleteSetting(key: string): void {
+    try {
+      this.db.prepare('DELETE FROM setting WHERE key = ?').run(key);
+    } catch (error) {
+      throw new RepositoryError('WRITE_FAILED', 'Não foi possível remover a configuração.', error);
+    }
+  }
+
   close(): void {
     this.db.close();
   }

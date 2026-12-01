@@ -1,7 +1,7 @@
 # Kickoff — Consumed
 
 **Iniciado:** 2026-11-10
-**Status:** completo
+**Status:** completo — Rodada 13 aprovada em 2026-11-11
 
 ## Contexto do repositório (verificado antes da primeira pergunta)
 
@@ -576,3 +576,149 @@ O uso real do app revelou três necessidades: registrar obras publicadas antes d
 
 - `npm run build`, `npm test` (205 testes), `npm run lint`, `npm run format:check` e `npm run e2e` (5 testes) verdes.
 - Pendente: validação manual do AppImage `0.1.0` após `npm run package`.
+
+## Rodada 13 — idioma, ações do detalhe, imagens de perfil e README (2026-11-11)
+
+**Contexto**
+
+Quatro ajustes pedidos após o uso real: resíduo de inglês na interface, botões do detalhe que interrompem a leitura, banner e foto de perfil decorativos sem upload e README apenas em português. Antes de perguntar, o código foi verificado.
+
+**Inventário verificado no código**
+
+- `apps/web/src/app/app.html`: navbar com `HOME`, `FILMS`, `BOOKS`, `STATISTICS`; `.profile` com banner de 250px e círculo de 120px marcados como `aria-hidden` e sem persistência. O restante das telas já está em pt-BR.
+- `apps/web/src/app/app.spec.ts`: dois testes fixam os rótulos em inglês da navbar.
+- `apps/web/src/app/pages/detail/detail.html`: `.actions` (`Voltar`, `Editar`, `Excluir`) dentro de `.info`, logo após a nota, antes do bloco `.notes` (AC-33/D39).
+- `apps/desktop/src/main.ts`: `items:importImage` copia arquivos suportados para `<cofre>/imagens/` com nome UUID; `media://vault/` já confina a leitura a `<cofre>/imagens/` e rejeita symlink para fora.
+- `apps/desktop/src/db/migrations.ts`: lista append-only com `PRAGMA user_version`, backup antes de migrar e `quick_check`; `LATEST_SCHEMA_VERSION` é derivado da lista.
+- `apps/web/src/index.html`: `lang="pt-BR"` já correto.
+- `docs/design/UI.md`: descreve o banner como decorativo e a navbar em inglês — precisa ser atualizado na implementação.
+
+**Perguntas**
+
+1. Q: Até onde vai o "tudo em pt-BR" — navbar + varredura completa, só a navbar, ou caixa mista?
+   A: **Navbar + varredura completa.** Traduzir para `INÍCIO / FILMES / LIVROS / ESTATÍSTICAS` e revisar todas as strings visíveis, mantendo maiúsculas onde o design exige. Atualização do teste da navbar é intencional.
+2. Q: Quais botões do detalhe descem para abaixo das observações?
+   A: **Voltar, Editar e Excluir juntos.** A linha inteira desce; sem observações, aparece logo após a linha capa+informações.
+3. Q: Onde guardar banner e foto de perfil — cofre + tabela de configuração, cofre com nomes fixos, ou `userData`?
+   A: **No cofre + tabela de configuração.** Arquivos em `<cofre>/imagens/`, caminhos numa nova tabela `setting` criada pela migração 2.
+4. Q: Como trocar e remover as imagens?
+   A: **Clique abre o seletor + remover na sobreposição por hover/foco.** Sem recorte; exibição com `object-fit: cover`.
+5. Q: Formatos e limite de tamanho?
+   A: **Mesmos da capa (png, jpg, jpeg, webp, gif), limite de 10 MB.**
+6. Q: Qual README é o principal?
+   A: **`README.md` pt-BR + `README.en.md`**, com links `Português | English` no topo dos dois.
+
+**Decisões**
+
+- **D46 — Navbar e todos os textos visíveis em pt-BR.** Rótulos `INÍCIO`, `FILMES`, `LIVROS`, `ESTATÍSTICAS`, mantendo maiúsculas (design) e rotas em inglês (`/home`, `/films`, `/books`, `/statistics`). Rationale: a navegação era o último resíduo em inglês; o idioma do produto já era pt-BR desde D10.
+- **D47 — Ações do detalhe abaixo das observações, incluindo `Voltar`.** A linha `.actions` passa para depois do bloco `.notes`. Rationale: os metadados e a nota formam um bloco de leitura; botões no meio dele interrompem a leitura e criam duas linhas de ação.
+- **D48 — Banner e foto no cofre, com caminhos na tabela `setting` (migração 2).** Arquivos em `<cofre>/imagens/`; chaves `profile_banner_image` e `profile_avatar_image` com caminho relativo; leitura por `media://vault/`. Rationale: preserva o cofre autossuficiente (D26), entra no backup por cópia e reaproveita o confinamento de caminho já existente (D40). Alternativas descartadas: nomes fixos em `<cofre>/perfil/` (rígido para futuras configurações) e `userData` (não viaja no backup nem na troca de máquina).
+- **D49 — Clique na área abre o seletor; remover acessível na sobreposição; mesmos formatos da capa e limite de 10 MB; sem recorte.** Rationale: menos ruído visual que botões fixos e acessível por teclado; o limite evita inflar cofre e backup. Recorte manual fica adiado.
+- **D50 — README em pt-BR como entrada e em inglês como versão secundária.** `README.md` em pt-BR e `README.en.md` em inglês, com links cruzados e os mesmos tópicos. Rationale: usuário e produto são pt-BR; o inglês atende quem chega pelo GitHub.
+
+**Ajustes decorrentes**
+
+- A migração 2 entra na lista append-only de migrações; cofres existentes passam por backup automático antes (D45). Cofres novos já nascem com `user_version = 2`.
+- A API exposta pelo preload ganha o namespace `profile` (`get`, `importImage(kind)`, `remove(kind)`), com `kind` restrito a `banner` e `avatar`; validação de formato e tamanho no processo main.
+- Ao substituir ou remover, o arquivo anterior é apagado do cofre, como já ocorre com capas de itens.
+- `docs/design/UI.md` deixa de descrever o banner como decorativo e a navbar em inglês.
+- O E2E passa a verificar a navbar em pt-BR; o teste de ordem no detalhe verifica `.notes` antes de `.actions`.
+- `app.spec.ts` é atualizado por mudança intencional de comportamento, não para "fazer passar" teste legado.
+
+**Adiado**
+
+- Recorte/reenquadramento manual de banner e foto — MVP usa `object-fit: cover`.
+- Múltiplos perfis ou usuários — fora de escopo (D3).
+
+**Assunções**
+
+- Banner e foto pertencem ao cofre, não a itens: trocar de cofre troca as imagens. Validar na implementação e nos testes de troca de cofre.
+
+## Rodada 14 — otimização de imagens (redimensionamento e WebP) (2026-11-11)
+
+**Contexto**
+
+Depois de fechar a Rodada 13, o usuário levantou o acúmulo de imagens no cofre: o import copia o
+arquivo byte a byte, então um pôster 4K de 6 MB é guardado inteiro para ser exibido a 350×518.
+Proposta do usuário: redimensionar todas as imagens recebidas para um tamanho padrão e converter
+automaticamente para WebP. Antes de responder, o caminho das imagens foi verificado no código.
+
+**Inventário verificado no código**
+
+- `apps/desktop/src/main.ts`, `items:importImage`: valida a extensão e copia com
+  `${randomUUID()}${extname(source)}` — nenhuma transformação, o tamanho original é preservado.
+- `apps/desktop/src/profile-images.ts`: mesmo comportamento para banner e avatar, com validação de
+  formato e limite de 10 MB.
+- `apps/desktop/src/main.ts`, `handleMediaRequest`: `MEDIA_MIME_TYPES` já mapeia `.webp` para
+  `image/webp`, servindo por `media://vault/`; nada precisa mudar para servir WebP.
+- `apps/web/src/app/pages/detail/detail.scss`: capa exibida em 350×518; `apps/web/src/app/app.scss`:
+  banner de 250 px de altura em coluna de 1140 px e avatar de 120×120.
+- `apps/web/src/app/core/format.ts`: `mediaUrl` remove o prefixo `imagens/` e é agnóstico de
+  extensão, então trocar a extensão de saída não afeta o renderer.
+- `apps/desktop/package.json`: dependências de runtime são `@consumed/contract` e `better-sqlite3`;
+  `build.asarUnpack` já libera `**/node_modules/better-sqlite3/**`.
+- npm (consultado em nov/2026): `sharp` 0.35.5 (N-API, Node ≥20.9, binários `@img/sharp-linux-*`),
+  `@napi-rs/image` 1.16.0, `jimp` 1.6.1 — o `jimp` 1.x não tem plugin de saída WebP.
+
+**Perguntas**
+
+1. Q: A otimização vale para quais imagens?
+   A: **Perfil e capas.** As três passam pelo mesmo pipeline; capas são o maior ofensor.
+2. Q: Como converter para WebP?
+   A: **`sharp` 0.35.5.** Dependência nativa com binário pré-compilado e decode dos cinco formatos
+   aceitos.
+3. Q: O que fazer com as imagens já gravadas?
+   A: **Não mexer agora.** Só novas importações são otimizadas.
+
+**Decisões**
+
+- **D51 — Otimizar perfil e capas com um pipeline único.** Rationale: a capa é o maior ofensor
+  (pôster 4K guardado para exibir 350×518) e os dois pontos de escrita em `<cofre>/imagens/` já são
+  únicos, então ampliar o escopo custa pouco. Alternativa descartada: limitar a otimização ao
+  perfil, que deixaria o volume principal sem tratamento.
+- **D52 — Caixa máxima de 2× o tamanho exibido (capa 700×1036, banner 2280×500, foto 240×240), sem
+  ampliar, sem recortar, preservando a proporção.** Rationale: 2× mantém nitidez em tela retina;
+  "caber dentro" evita recorte automático e mantém a coerência com D49 (sem recorte); os números
+  derivam da UI já aprovada, não de um padrão inventado.
+- **D53 — Saída sempre WebP (qualidade 80), orientação EXIF aplicada e demais metadados
+  descartados; GIF vira primeiro quadro.** Rationale: WebP reduz de 30% a 50% sobre JPEG/PNG no
+  mesmo tamanho; descartar metadados encolhe o arquivo e evita carregar GPS para dentro do cofre.
+  Perder animação é aceitável para capa e perfil. Alternativa descartada: manter a extensão
+  original e só redimensionar, que preservaria animação de GIF mas deixaria o cofre maior.
+- **D54 — `sharp` 0.35.5 como dependência de runtime do desktop, com binário nativo fora do
+  `asar`.** Rationale: N-API é estável entre versões do Electron, existe binário pré-compilado para
+  linux-x64/arm64 e o decode cobre PNG, JPEG, WebP e GIF. Alternativas descartadas: `jimp` 1.x não
+  escreve WebP; canvas em janela oculta não exige dependência, mas cria janela, IPC extra e mais
+  código próprio; `@napi-rs/image` é menos maduro em GIF e EXIF.
+- **D55 — Imagens já gravadas não são migradas nesta rodada.** Rationale: reencodar na abertura é
+  operação destrutiva sobre dados do usuário, com ganho apenas retroativo e risco de falha parcial.
+  Novas importações já nascem otimizadas; reotimização pode virar comando explícito depois.
+
+**Ajustes decorrentes**
+
+- O guarda de 10 MB e a lista de formatos de entrada continuam iguais: a conversão acontece depois
+  da validação e antes da gravação (D49 permanece válido para o que entra).
+- A gravação passa a ser sempre `.webp`; `MEDIA_MIME_TYPES` já cobre a extensão, `mediaUrl` é
+  agnóstico e `setting` guarda o caminho relativo como antes.
+- Conversão ocorre em memória/arquivo temporário antes de gravar: se a decodificação falhar, nada
+  entra em `<cofre>/imagens/` e nenhuma chave é gravada.
+- `apps/desktop/package.json` ganha `sharp` em `dependencies` e entra em `asarUnpack` ao lado do
+  `better-sqlite3`; `npm run package` precisa ser revalidado (novo AC-59).
+- `README.md` e `README.en.md` passam a dizer que as imagens são otimizadas e gravadas em WebP, com
+  as caixas máximas; `docs/design/UI.md` não muda nestes números.
+- Testes novos precisam ler as dimensões do arquivo gerado, não só a existência dele.
+
+**Adiado**
+
+- Reencodar imagens já existentes no cofre — D55; fica como comando explícito futuro.
+- Recorte manual de imagem — continua adiado desde a Rodada 13.
+- Formatos além de PNG/JPEG/WebP/GIF na entrada (HEIC, AVIF) — não pedido; `sharp` tornaria barato,
+  mas amplia a promessa sem demanda.
+
+**Assunções**
+
+- `sharp` distribui binário pré-compilado para o alvo publicado (linux-x64 no AppImage) e não exige
+  `electron-rebuild`, por ser N-API; validar com `npm run package` e um teste manual no app
+  instalado.
+- A perda de animação em GIF não afeta nenhum caso de uso atual (capas e perfil são estáticos).
+

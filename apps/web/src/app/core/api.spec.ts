@@ -5,6 +5,8 @@ import type {
   Item,
   ItemInput,
   ListOptions,
+  ProfileImageKind,
+  ProfileImages,
   Result,
   ValidationError,
 } from './bridge';
@@ -45,6 +47,7 @@ function makeBridge(
   overrides: {
     vault?: Partial<ConsumedBridge['vault']>;
     items?: Partial<ConsumedBridge['items']>;
+    profile?: Partial<ConsumedBridge['profile']>;
   } = {},
 ): ConsumedBridge {
   return {
@@ -74,6 +77,12 @@ function makeBridge(
       }),
       ...overrides.items,
     },
+    profile: {
+      get: async () => ({ ok: true, value: { banner: null, avatar: null } }),
+      importImage: async () => ({ ok: true, value: null }),
+      remove: async (kind: ProfileImageKind) => ({ ok: true, value: { kind } }),
+      ...overrides.profile,
+    },
   };
 }
 
@@ -92,6 +101,11 @@ function throwingBridge(): ConsumedBridge {
       delete: fail,
       importImage: fail,
       suggestions: fail,
+    },
+    profile: {
+      get: fail,
+      importImage: fail,
+      remove: fail,
     },
   };
 }
@@ -118,6 +132,9 @@ const apiCalls: ApiCall[] = [
   { name: 'update', invoke: (api) => api.update('item-1', itemInput()) },
   { name: 'remove', invoke: (api) => api.remove('item-1') },
   { name: 'importImage', invoke: (api) => api.importImage() },
+  { name: 'profile', invoke: (api) => api.profile() },
+  { name: 'importProfileImage', invoke: (api) => api.importProfileImage('banner') },
+  { name: 'removeProfileImage', invoke: (api) => api.removeProfileImage('avatar') },
 ];
 
 describe('Api', () => {
@@ -210,6 +227,48 @@ describe('Api', () => {
       const actual = await api.importImage();
 
       expect(importImage).toHaveBeenCalledTimes(1);
+      expect(actual).toBe(result);
+    });
+
+    it('should call profile.get and return its result', async () => {
+      const result: Result<ProfileImages> = {
+        ok: true,
+        value: { banner: 'imagens/banner.png', avatar: null },
+      };
+      const get = vi.fn(async () => result);
+      const api = resolveApi(makeBridge({ profile: { get } }));
+
+      const actual = await api.profile();
+
+      expect(get).toHaveBeenCalledTimes(1);
+      expect(actual).toBe(result);
+    });
+
+    it('should forward the kind to profile.importImage and return its result', async () => {
+      const result: Result<{ path: string } | null> = {
+        ok: true,
+        value: { path: 'imagens/banner.png' },
+      };
+      const importImage = vi.fn(async (_kind: ProfileImageKind) => result);
+      const api = resolveApi(makeBridge({ profile: { importImage } }));
+
+      const actual = await api.importProfileImage('banner');
+
+      expect(importImage).toHaveBeenCalledWith('banner');
+      expect(actual).toBe(result);
+    });
+
+    it('should forward the kind to profile.remove and return its result', async () => {
+      const result: Result<{ kind: ProfileImageKind }> = {
+        ok: true,
+        value: { kind: 'avatar' },
+      };
+      const remove = vi.fn(async (_kind: ProfileImageKind) => result);
+      const api = resolveApi(makeBridge({ profile: { remove } }));
+
+      const actual = await api.removeProfileImage('avatar');
+
+      expect(remove).toHaveBeenCalledWith('avatar');
       expect(actual).toBe(result);
     });
   });

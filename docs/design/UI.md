@@ -4,7 +4,8 @@ Fonte: https://www.figma.com/design/9DQhGphfeBrbPN3KTEPP71/Consumed
 Telas: Home, Films, Books, Filme Selected, Book Selected, Statistics (vazia).
 
 Este documento é a referência para implementar a UI. Nenhum asset do Figma é usado em runtime:
-capas vêm do cofre, o banner de perfil é decorativo e o ícone de filtro é um SVG simples desenhado no projeto.
+as capas, o banner e a foto de perfil vêm do cofre, e o ícone de filtro é um SVG simples desenhado
+no projeto.
 
 ## Tokens
 
@@ -31,8 +32,15 @@ Rebordo das capas: `2px solid var(--border)`, sem arredondamento.
 
 - Largura de referência 1440px; conteúdo centralizado em 1140px (margens de 150px).
 - Top bar: 72px de altura, fundo `--chrome`.
-- Banner de perfil: 1140×250 abaixo da top bar (decorativo; forma cinza `#8b8b8b` com círculo claro sobreposto à esquerda). Não contém dados do usuário.
-- Navbar: 1140×64, fundo `--chrome`, borda 2px, sobrepondo a base do banner. Itens HOME / FILMS / BOOKS / STATISTICS, 24px, `--accent` quando ativo.
+- Banner de perfil: 1140×250 abaixo da top bar, com a imagem do usuário em `object-fit: cover` ou
+  o placeholder `#8b8b8b`. Clicar na área abre o seletor de arquivo.
+- Foto de perfil: círculo de 120px sobreposto à esquerda do banner, com a imagem do usuário em
+  `object-fit: cover` ou placeholder. Clicar na área abre o seletor de arquivo.
+- Em hover ou foco, banner e foto mostram o botão **Remover** sobreposto. Os controles são focáveis
+  e têm `aria-label` em pt-BR.
+- Navbar: 1140×64, fundo `--chrome`, borda 2px, sobrepondo a base do banner. Itens
+  INÍCIO / FILMES / LIVROS / ESTATÍSTICAS, 24px, `--accent` quando ativo. As rotas continuam em
+  inglês: `/home`, `/films`, `/books`, `/statistics`.
 - Footer: 32px de altura, fundo `--chrome`.
 - Conteúdo começa em ~450px do topo.
 
@@ -62,8 +70,8 @@ Em telas menores que 1140px o conteúdo usa `width: min(1140px, calc(100% - 48px
 - Bloco da nota: 150×72, número 48px `Roboto Black`, cor por faixa — 0–2 `--rating-low`, 3–5 `--rating-medium`, 6–8 `--rating-high` com texto escuro, 9–10 `--rating-top` com texto branco; sem nota usa `--surface` e `--text-muted`.
 - Ao lado da nota: filme mostra `Assistido em:`; livro mostra `Início da leitura:` e `Fim da leitura:` (sem "Lido em"), com datas `dd/mm/aaaa`.
 - Capa e informações ficam lado a lado num wrapper `.main`. Observações (`notes`) ocupam um bloco único de largura total, fundo `--surface` e borda 2px, ABAIXO dessa linha.
+- Ações `Voltar`, `Editar` e `Excluir` numa linha abaixo do bloco de observações; sem observações, a linha fica logo abaixo de capa e informações. `Excluir` pede confirmação.
 - Estado do livro na capa: `nao_lido` → `filter: grayscale(1)`; `lendo` → `filter: saturate(0.45)`; `lido` → sem filtro. O mesmo vale para o card.
-- Ações Editar e Excluir no detalhe; Excluir pede confirmação.
 
 ## Statistics (o Figma está vazio — definido pelo SPEC, D27)
 

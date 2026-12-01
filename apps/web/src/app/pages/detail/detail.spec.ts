@@ -49,6 +49,11 @@ function bridgeWith(items: Partial<ConsumedBridge['items']> = {}): ConsumedBridg
       }),
       ...items,
     },
+    profile: {
+      get: async () => ({ ok: true, value: { banner: null, avatar: null } }),
+      importImage: async () => ({ ok: true, value: null }),
+      remove: async (kind) => ({ ok: true, value: { kind } }),
+    },
   };
 }
 
@@ -492,6 +497,40 @@ describe('Detail', () => {
     expect(main).not.toBeNull();
     expect(main?.querySelector('.notes')).toBeNull();
     expect(notes?.textContent).toContain('Bloco separado.');
+  });
+
+  it('should place the actions right after the notes block', async () => {
+    const item = makeItem({
+      type: 'livro',
+      title: 'Ações após observações',
+      notes: 'Texto final.',
+      consumed_on: '2024-01-01',
+    });
+    const fixture = await setup(bridgeWith({ get: async () => ({ ok: true, value: item }) }));
+
+    const notes = host(fixture).querySelector<HTMLElement>('.detail > .notes');
+    const actions = host(fixture).querySelector<HTMLElement>('.detail > .actions');
+
+    expect(notes).not.toBeNull();
+    expect(actions).not.toBeNull();
+    expect(notes?.nextElementSibling).toBe(actions);
+  });
+
+  it('should place the actions right after the main row when there are no notes', async () => {
+    const item = makeItem({
+      type: 'filme',
+      title: 'Sem observações',
+      consumed_on: '2024-01-01',
+    });
+    const fixture = await setup(bridgeWith({ get: async () => ({ ok: true, value: item }) }));
+
+    const main = host(fixture).querySelector<HTMLElement>('.detail > .main');
+    const actions = host(fixture).querySelector<HTMLElement>('.detail > .actions');
+
+    expect(host(fixture).querySelector('.detail > .notes')).toBeNull();
+    expect(main).not.toBeNull();
+    expect(actions).not.toBeNull();
+    expect(main?.nextElementSibling).toBe(actions);
   });
 
   it.each(['nao_lido', 'lendo'] as const)(

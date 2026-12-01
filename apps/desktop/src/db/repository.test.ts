@@ -152,6 +152,39 @@ describe('ItemRepository', () => {
     });
   });
 
+  describe('settings', () => {
+    it('should store, read, overwrite and delete a setting when the repository is used', () => {
+      const repo = openRepository();
+
+      repo.setSetting('profile_banner_image', 'imagens/banner.png');
+      expect(repo.getSetting('profile_banner_image')).toBe('imagens/banner.png');
+
+      repo.setSetting('profile_banner_image', 'imagens/novo-banner.png');
+      expect(repo.getSetting('profile_banner_image')).toBe('imagens/novo-banner.png');
+
+      repo.deleteSetting('profile_banner_image');
+      expect(repo.getSetting('profile_banner_image')).toBeNull();
+    });
+
+    it('should return null when the setting does not exist', () => {
+      const repo = openRepository();
+
+      expect(repo.getSetting('profile_avatar_image')).toBeNull();
+    });
+
+    it('should keep settings after reopening the repository', () => {
+      const repo = openRepository();
+      repo.setSetting('profile_avatar_image', 'imagens/avatar.webp');
+
+      repo.close();
+      repository = null;
+
+      const reopened = openRepository();
+
+      expect(reopened.getSetting('profile_avatar_image')).toBe('imagens/avatar.webp');
+    });
+  });
+
   describe('migrations', () => {
     const CREATED_AT = '2025-01-01T00:00:00.000Z';
 
@@ -169,6 +202,19 @@ describe('ItemRepository', () => {
            id, type, title, consumed_on, reading_status, created_at, updated_at
          ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
       ).run('legacy-1', 'livro', 'Livro antigo', '2025-01-01', status, CREATED_AT, CREATED_AT);
+    }
+
+    function createV1Database(): string {
+      const dbPath = join(tempDir, 'consumed.db');
+      const legacy = new Database(dbPath);
+
+      legacy.exec(SCHEMA_SQL);
+      legacy.exec('DROP TABLE IF EXISTS setting');
+      insertLegacyItem(legacy);
+      legacy.pragma('user_version = 1');
+      legacy.close();
+
+      return dbPath;
     }
 
     it('should mark a new database with the latest schema version', () => {
@@ -223,6 +269,42 @@ describe('ItemRepository', () => {
       repo.migrate();
 
       expect(repo.get('legacy-1')?.reading_status).toBe('lendo');
+    });
+
+    it('should create setting, back up and set version 2 when opening a v1 vault', () => {
+      const dbPath = createV1Database();
+      const repo = new ItemRepository(dbPath);
+      repository = repo;
+
+      repo.migrate();
+
+      expect(repo.getSetting('profile_banner_image')).toBeNull();
+      expect(readdirSync(join(tempDir, 'backups'))).toHaveLength(1);
+
+      const db = new Database(dbPath);
+
+      try {
+        expect(db.pragma('user_version', { simple: true })).toBe(2);
+      } finally {
+        db.close();
+      }
+    });
+
+    it('should not repeat the backup when an already migrated vault is opened again', () => {
+      const dbPath = createV1Database();
+      const first = new ItemRepository(dbPath);
+      repository = first;
+      first.migrate();
+      first.close();
+      repository = null;
+
+      const second = new ItemRepository(dbPath);
+      repository = second;
+
+      second.migrate();
+
+      expect(readdirSync(join(tempDir, 'backups'))).toHaveLength(1);
+      expect(second.getSetting('profile_avatar_image')).toBeNull();
     });
 
     it('should refuse to open a database created by a newer schema', () => {

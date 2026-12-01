@@ -1,19 +1,18 @@
 import { app, BrowserWindow, dialog, ipcMain, protocol } from 'electron';
-import { randomUUID } from 'node:crypto';
-import {
-  copyFileSync,
-  mkdirSync,
-  readFileSync,
-  realpathSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Item, Result, ValidationError } from '@consumed/contract';
 import { ItemRepository, RepositoryError } from './db/repository';
-import type { ListOptions, VaultInfo } from './types';
+import type { ListOptions, ProfileImages, VaultInfo } from './types';
+import {
+  importVaultImage,
+  isProfileImageKind,
+  removeVaultImage,
+  VaultImageError,
+  type ProfileImageKind,
+} from './vault-images';
 import { ensureVault, isUsableVault, isWritableDirectory, vaultExists } from './vault';
 import {
   classifyVersionChange,
@@ -23,6 +22,14 @@ import {
 } from './vault-meta';
 
 const DEV_SERVER_URL = 'http://localhost:4200';
+
+const PROFILE_BANNER_IMAGE_KEY = 'profile_banner_image';
+const PROFILE_AVATAR_IMAGE_KEY = 'profile_avatar_image';
+
+const PROFILE_IMAGE_FILTER = {
+  name: 'Imagens',
+  extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'],
+};
 
 const MEDIA_MIME_TYPES: Record<string, string> = {
   '.png': 'image/png',
@@ -78,6 +85,10 @@ function repositoryOrFailure(): Result<ItemRepository> {
     return failure('vault', 'Escolha a pasta do cofre primeiro.');
   }
   return success(currentRepository);
+}
+
+function profileImageKey(kind: ProfileImageKind): string {
+  return kind === 'banner' ? PROFILE_BANNER_IMAGE_KEY : PROFILE_AVATAR_IMAGE_KEY;
 }
 
 function vaultConfigPath(): string {
@@ -237,25 +248,6 @@ async function handleMediaRequest(request: Request): Promise<Response> {
   }
 }
 
-function removeVaultImage(vault: string, imagePath: string | undefined): void {
-  if (imagePath === undefined) {
-    return;
-  }
-
-  const imagensDir = resolve(vault, 'imagens');
-  const target = resolve(vault, imagePath);
-
-  if (!target.startsWith(imagensDir + sep)) {
-    return;
-  }
-
-  try {
-    unlinkSync(target);
-  } catch {
-    // imagem já ausente; nada a fazer
-  }
-}
-
 function registerMediaProtocol(): void {
   protocol.handle('media', (request) => handleMediaRequest(request));
 }
@@ -363,7 +355,11 @@ function registerIpcHandlers(): void {
           previousImage !== undefined &&
           previousImage !== result.value.image_path
         ) {
-          removeVaultImage(currentVaultPath, previousImage);
+          try {
+            removeVaultImage(currentVaultPath, previousImage);
+          } catch {
+            // melhor esforço: a imagem antiga não bloqueia a edição
+          }
         }
 
         touchVaultUsage();
@@ -411,7 +407,11 @@ function registerIpcHandlers(): void {
 
       if (result.ok) {
         if (currentVaultPath !== null) {
-          removeVaultImage(currentVaultPath, existing?.image_path);
+          try {
+            removeVaultImage(currentVaultPath, existing?.image_path);
+          } catch {
+            // melhor esforço: a imagem do item não bloqueia a exclusão
+          }
         }
 
         touchVaultUsage();
@@ -451,17 +451,146 @@ function registerIpcHandlers(): void {
       return success(null);
     }
 
-    try {
-      const imagensDir = join(vault, 'imagens');
-      mkdirSync(imagensDir, { recursive: true });
+    if (currentVaultPath !== vault) {
+      return failure('vault', 'A pasta do cofre mudou durante a operação. Tente novamente.');
+    }
 
-      const fileName = `${randomUUID()}${extname(source).toLowerCase()}`;
-      copyFileSync(source, join(imagensDir, fileName));
+    try {
+      const path = await importVaultImage(vault, source, 'cover');
       touchVaultUsage();
 
-      return success({ path: join('imagens', fileName) });
+      return success({ path });
     } catch (error) {
-      return failure('image', messageOf(error));
+      if (error instanceof VaultImageError) {
+        return failure('image', error.message);
+      }
+
+      return failure('image', 'Não foi possível importar a imagem.');
+    }
+  });
+
+  ipcMain.handle('profile:get', (): Result<ProfileImages> => {
+    const repository = repositoryOrFailure();
+
+    if (!repository.ok) {
+      return repository;
+    }
+
+    try {
+      return success({
+        banner: repository.value.getSetting(PROFILE_BANNER_IMAGE_KEY),
+        avatar: repository.value.getSetting(PROFILE_AVATAR_IMAGE_KEY),
+      });
+    } catch (error) {
+      return failure('database', messageOf(error));
+    }
+  });
+
+  ipcMain.handle(
+    'profile:importImage',
+    async (_event, kind: unknown): Promise<Result<{ path: string } | null>> => {
+      if (!isProfileImageKind(kind)) {
+        return failure('kind', 'Tipo de imagem inválido.');
+      }
+
+      const repository = repositoryOrFailure();
+
+      if (!repository.ok) {
+        return repository;
+      }
+
+      const vault = currentVaultPath;
+
+      if (vault === null) {
+        return failure('vault', 'Escolha a pasta do cofre primeiro.');
+      }
+
+      const selection = await dialog.showOpenDialog({
+        properties: ['openFile'],
+        filters: [PROFILE_IMAGE_FILTER],
+      });
+
+      if (selection.canceled) {
+        return success(null);
+      }
+
+      const source = selection.filePaths[0];
+
+      if (source === undefined) {
+        return success(null);
+      }
+
+      if (currentVaultPath !== vault) {
+        return failure('vault', 'A pasta do cofre mudou durante a operação. Tente novamente.');
+      }
+
+      try {
+        const key = profileImageKey(kind);
+        const previous = repository.value.getSetting(key);
+        const path = await importVaultImage(vault, source, kind);
+
+        try {
+          repository.value.setSetting(key, path);
+        } catch (error) {
+          try {
+            removeVaultImage(vault, path);
+          } catch {
+            // melhor esforço: não deixa o arquivo novo, mas não esconde a falha original
+          }
+          throw error;
+        }
+
+        try {
+          removeVaultImage(vault, previous);
+        } catch {
+          // melhor esforço: a imagem anterior não invalida a nova, já gravada
+        }
+
+        touchVaultUsage();
+
+        return success({ path });
+      } catch (error) {
+        if (error instanceof VaultImageError) {
+          return failure('image', error.message);
+        }
+
+        return failure('image', 'Não foi possível importar a imagem de perfil.');
+      }
+    },
+  );
+
+  ipcMain.handle('profile:remove', (_event, kind: unknown): Result<{ kind: ProfileImageKind }> => {
+    if (!isProfileImageKind(kind)) {
+      return failure('kind', 'Tipo de imagem inválido.');
+    }
+
+    const repository = repositoryOrFailure();
+
+    if (!repository.ok) {
+      return repository;
+    }
+
+    const vault = currentVaultPath;
+
+    if (vault === null) {
+      return failure('vault', 'Escolha a pasta do cofre primeiro.');
+    }
+
+    try {
+      const key = profileImageKey(kind);
+      const previous = repository.value.getSetting(key);
+
+      removeVaultImage(vault, previous);
+      repository.value.deleteSetting(key);
+      touchVaultUsage();
+
+      return success({ kind });
+    } catch (error) {
+      if (error instanceof VaultImageError) {
+        return failure('image', error.message);
+      }
+
+      return failure('database', messageOf(error));
     }
   });
 }
