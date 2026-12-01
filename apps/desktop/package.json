@@ -2,6 +2,7 @@
   "name": "@consumed/desktop",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "type": "commonjs",
   "main": "dist/main.js",
   "scripts": {

@@ -1,724 +1,1123 @@
 # Kickoff — Consumed
 
-**Iniciado:** 2026-11-10
-**Status:** completo — Rodada 13 aprovada em 2026-11-11
+**Started:** 2026-11-10
+**Status:** complete — Round 13 approved on 2026-11-11; Round 15 compliance approved on 2026-12-01
 
-## Contexto do repositório (verificado antes da primeira pergunta)
+## Repository context (verified before the first question)
 
-- Repositório praticamente vazio: apenas `.git/` e `.ia-instructions/`.
-- Sem `README.md`, `AGENTS.md`, manifests de build, código ou `docs/spec/` prévio.
-- `.ia-instructions/` estabelece regras que passam a valer como **restrições do projeto**:
-  - Commits em inglês, formato `<type>(<scope>): <descrição imperativa>`, tipos fechados (`feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `style`, `chore`), `wip:` apenas em branch.
-  - Branches por tipo (`feature/`, `bugfix/`, `hotfix/`, `refactor/`, `chore/`, `docs/`, `test/`, `ci/`), merge `--no-ff` preservando commits, nunca squash da branch inteira, `--force-with-lease`.
-  - Testes: cobertura tripla obrigatória (feliz / borda / falha), ≥80% de linha e branch em código novo, testes determinísticos e isolados, mocking só em fronteiras de sistema, execução local obrigatória da suíte, proibido alterar teste legado para "fazer passar".
-
----
-
-## Rodada 0 — Enquadramento
-
-**Data:** 2026-11-10
-
-**Perguntas**
-
-1. Q: O que é o "Consumed"? (a) registro de mídia consumida, (b) controle de consumo recorrente, (c) metering/billing, (d) outro.
-   A: **(a) Registro de mídia consumida**, inicialmente **filmes e livros**.
-2. Q: Tipo de projeto e profundidade da spec (script, ferramenta interna, MVP, produção, biblioteca).
-   A: **MVP** (3–4 rodadas de entrevista).
-3. Q: Quem usa e em que situação.
-   A: **O próprio autor, no PC, inicialmente.** Contexto adicional dado pelo usuário: no futuro existirão **duas versões** — uma em **Docker no PC que sobe uma página web**, e futuramente **um app**. O repositório é, desde já, um **monorepo**. A parte do app fica explicitamente adiada.
-4. Q: O que significa "deu certo" no primeiro marco.
-   A: **Aceitou a recomendação**: em uma sessão de 5 minutos registrar o que consumiu e conseguir responder "o que eu consumi neste mês?" sem planilha.
-5. Q: Não-objetivos a declarar desde já.
-   A: **Aceitou a recomendação completa**: (a) sem app mobile nativo no MVP — só web responsiva; (b) sem multiusuário/social; (c) sem integrações externas; (d) sem monetização/cobrança/planos; (e) sem IA/recomendações automáticas.
-
-**Decisões**
-
-- **D1 — O produto é um registro de mídia consumida.** Escopo de mídia inicial: **filmes e livros**. Rationale: leitura mais direta do nome, MVP pequeno, valor imediato para um único usuário.
-- **D2 — Profundidade: MVP (3–4 rodadas).** Rationale: repositório vazio, custo de errar escopo alto agora; cobre as portas sem volta sem exigir compliance/observabilidade prematuras.
-- **D3 — Usuário único, uso pessoal, no PC via navegador.** Rationale: elimina multi-tenancy e auth complexa do MVP, mantendo o caminho aberto.
-- **D4 — O repositório é um monorepo, com dois alvos previstos: web (agora, em Docker no PC) e app (futuro, adiado).** Rationale: decisão explícita do usuário. Consequência arquitetural: o backend não pode ser acoplado ao renderizador web; precisa de um contrato consumível por outro cliente.
-- **D5 — Não-objetivos do MVP:** app nativo, multiusuário/social, integrações externas, monetização, IA/recomendações. Rationale: cada um adiciona uma porta sem volta (auth multiusuário, billing, ingestão de terceiros) sem bloquear o marco de sucesso.
-
-**Adiado**
-
-- App mobile: fora do MVP por decisão do usuário ("deixe pra depois"). Precisa apenas que o monorepo e o contrato de API não o impeçam.
-
-**Assunções**
-
-- O MVP pode ser entregue por uma pessoa, sem prazo externo rígido. Validar na Rodada 1.
-- "Consumido" significa "já terminei/assisti", não "estou consumindo". Validar na Rodada 3 (modelo de dados).
+- Repository practically empty: only `.git/` and `.ia-instructions/` (the pack in force at the time,
+  replaced by `.ai-instructions/` in Round 15).
+- No `README.md`, `AGENTS.md`, build manifests, code or previous `docs/spec/`.
+- `.ia-instructions/` (historical name) established rules that became **project constraints**:
+  - Commits in English, format `<type>(<scope>): <imperative description>`, closed type list (`feat`,
+    `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `style`, `chore`), `wip:` only on a
+    branch.
+  - Branch per type (`feature/`, `bugfix/`, `hotfix/`, `refactor/`, `chore/`, `docs/`, `test/`,
+    `ci/`), `--no-ff` merge preserving commits, never squash the whole branch, `--force-with-lease`.
+  - Tests: mandatory triple coverage (happy / edge / failure), ≥80% line and branch coverage on new
+    code, deterministic and isolated tests, mocking only at system boundaries, mandatory local run
+    of the suite, editing a legacy test to "make it pass" is forbidden.
 
 ---
 
-## Pesquisa — fatos de stack (novembro/2026)
+## Round 0 — Framing
 
-Levantamento feito em paralelo às Rodadas 0–1, para a Rodada 2 chegar com versões reais. **Não é decisão**; decisões só entram na Rodada 2.
+**Date:** 2026-11-10
 
-| Camada | Versão estável | Confiança |
+**Questions**
+
+1. Q: What is "Consumed"? (a) consumed-media log, (b) recurring-consumption control, (c)
+   metering/billing, (d) other.
+   A: **(a) Consumed-media log**, initially **films and books**.
+2. Q: Project type and spec depth (script, internal tool, MVP, production, library).
+   A: **MVP** (3–4 interview rounds).
+3. Q: Who uses it and in what situation.
+   A: **The author himself, on the PC, initially.** Extra context given by the user: in the future
+   there will be **two versions** — one in **Docker on the PC serving a web page**, and later **an
+   app**. The repository is, from the start, a **monorepo**. The app part is explicitly deferred.
+4. Q: What does "it worked" mean at the first milestone.
+   A: **Accepted the recommendation**: in a 5-minute session, record what was consumed and be able
+   to answer "what did I consume this month?" without a spreadsheet.
+5. Q: Non-goals to declare from the start.
+   A: **Accepted the full recommendation**: (a) no native mobile app in the MVP — only responsive
+   web; (b) no multi-user/social; (c) no external integrations; (d) no monetisation/billing/plans;
+   (e) no AI/automatic recommendations.
+
+**Decisions**
+
+- **D1 — The product is a consumed-media log.** Initial media scope: **films and books**.
+  Rationale: the most direct reading of the name, a small MVP, immediate value for a single user.
+- **D2 — Depth: MVP (3–4 rounds).** Rationale: empty repository, the cost of getting the scope wrong
+  is high now; it covers the one-way doors without demanding premature compliance/observability.
+- **D3 — Single user, personal use, on the PC through the browser.** Rationale: removes
+  multi-tenancy and complex auth from the MVP while keeping the path open.
+- **D4 — The repository is a monorepo, with two planned targets: web (now, in Docker on the PC) and
+  app (future, deferred).** Rationale: explicit user decision. Architectural consequence: the
+  backend cannot be coupled to the web renderer; it needs a contract consumable by another client.
+- **D5 — MVP non-goals:** native app, multi-user/social, external integrations, monetisation,
+  AI/recommendations. Rationale: each one adds a one-way door (multi-user auth, billing,
+  third-party ingestion) without blocking the success milestone.
+
+**Deferred**
+
+- Mobile app: out of the MVP by user decision ("leave it for later"). It only requires that the
+  monorepo and the API contract do not prevent it.
+
+**Assumptions**
+
+- The MVP can be delivered by one person, without a hard external deadline. Validate in Round 1.
+- "Consumed" means "already finished/watched", not "currently consuming". Validate in Round 3 (data
+  model).
+
+---
+
+## Research — stack facts (November 2026)
+
+Survey done in parallel with Rounds 0–1, so that Round 2 arrives with real versions. **It is not a
+decision**; decisions only enter Round 2.
+
+| Layer | Stable version | Confidence |
 | --- | --- | --- |
-| Node.js LTS | 26.13.0 (Active LTS desde 2026-10-28; EOL 2029-04-30) | Confirmed (nodejs.org, schedule.json) |
-| TypeScript | 7.0.2 | Confirmed (registry npm, blog MS) |
-| pnpm | 12.18.0 | Confirmed (registry npm) |
-| Turborepo / Nx | 2.11.10 / 24.0.5 | Confirmed (registry npm) |
-| Next.js | 16.4.6 | Confirmed (registry npm, blog Next 16) |
-| Vite / React / plugin-react | 8.3.7 / 19.3.1 / 6 | Confirmed (registry npm, blogs) |
-| Hono / Fastify / NestJS | 4.13.17 / 5.12.8 / 12.4.2 | Confirmed (registry npm) |
-| Elysia | 2.0.0-rc no dist-tag `latest` | Confirmed (registry npm) — **latest é RC** |
-| Drizzle ORM | 0.45.4 (1.0 em RC) | Confirmed (registry npm) |
-| Prisma | client 7.10.1; CLI `latest` = 8.0.0-rc.33 | Confirmed (registry npm) — **latest é RC** |
-| better-sqlite3 | 13.0.3 | Confirmed (registry npm) |
-| Zod / Valibot | 4.6.7 / 1.5.0 | Confirmed (registry npm) |
-| Vitest / Playwright | 5.1.0 / 1.65.0 | Confirmed (registry npm) |
-| Expo | 58.0.23 (SDK 58) | Confirmed (registry npm) |
-| Litestream | 0.5.18 (binário Go, ativo em 2026-11-03) | Confirmed (release GitHub) |
+| Node.js LTS | 26.13.0 (Active LTS since 2026-10-28; EOL 2029-04-30) | Confirmed (nodejs.org, schedule.json) |
+| TypeScript | 7.0.2 | Confirmed (npm registry, MS blog) |
+| pnpm | 12.18.0 | Confirmed (npm registry) |
+| Turborepo / Nx | 2.11.10 / 24.0.5 | Confirmed (npm registry) |
+| Next.js | 16.4.6 | Confirmed (npm registry, Next 16 blog) |
+| Vite / React / plugin-react | 8.3.7 / 19.3.1 / 6 | Confirmed (npm registry, blogs) |
+| Hono / Fastify / NestJS | 4.13.17 / 5.12.8 / 12.4.2 | Confirmed (npm registry) |
+| Elysia | 2.0.0-rc on the `latest` dist-tag | Confirmed (npm registry) — **`latest` is an RC** |
+| Drizzle ORM | 0.45.4 (1.0 in RC) | Confirmed (npm registry) |
+| Prisma | client 7.10.1; CLI `latest` = 8.0.0-rc.33 | Confirmed (npm registry) — **`latest` is an RC** |
+| better-sqlite3 | 13.0.3 | Confirmed (npm registry) |
+| Zod / Valibot | 4.6.7 / 1.5.0 | Confirmed (npm registry) |
+| Vitest / Playwright | 5.1.0 / 1.65.0 | Confirmed (npm registry) |
+| Expo | 58.0.23 (SDK 58) | Confirmed (npm registry) |
+| Litestream | 0.5.18 (Go binary, active on 2026-11-03) | Confirmed (GitHub release) |
 
-Achados que afetam decisões futuras:
+Findings that affect future decisions:
 
-- **TypeScript 7.0 não expõe API de compilador.** Ferramentas que importam `typescript` (typescript-eslint) exigem alias para TS 6. Alternativa: adotar **Biome** em vez de ESLint. Decidir na Rodada 4.
-- **Drizzle está em 0.x** com 1.0 em RC: fixar versão exata, sem `^`.
-- **`latest` de Prisma e Elysia apontam para RC** — instalar sem pin pega release instável.
-- **Pacote npm `litestream` (0.0.5, 2022) não é o Litestream real** — usar o binário Go 0.5.18.
+- **TypeScript 7.0 does not expose a compiler API.** Tools that import `typescript`
+  (typescript-eslint) require an alias to TS 6. Alternative: adopt **Biome** instead of ESLint.
+  Decide in Round 4.
+- **Drizzle is on 0.x** with 1.0 in RC: pin the exact version, without `^`.
+- **Prisma's and Elysia's `latest` point to an RC** — installing without a pin gets an unstable
+  release.
+- **The npm package `litestream` (0.0.5, 2022) is not the real Litestream** — use the Go binary
+  0.5.18.
 
-Pendências da pesquisa (Undetermined, sem fonte primária): boas práticas de SQLite em Docker (WAL/backup), estabilidade de `node:sqlite` no Node 26, sintaxe de coverage no Vitest 5 em monorepo, versão 1.x do Elysia, workspaces do Bun/npm, React Native dentro do SDK 58, self-hosting do Next (`output: 'standalone'`). Nenhuma delas bloqueia a Rodada 2; a comparação Next vs Vite+Hono será refeita com fonte primária antes da decisão.
-
----
-
-## Rodada 1 — Restrições
-
-**Data:** 2026-11-10
-
-**Perguntas**
-
-1. Q: Prazo, equipe e custo. (a) solo/sem prazo/custo zero, (b) solo com hospedagem barata, (c) data de entrega fixa.
-   A: **(a) solo, sem prazo fixo, custo zero** — só o PC, sem nuvem.
-2. Q: Offline-first ou online-only? (a) online-only, (b) offline-capable desde o MVP, (c) online-only com desenho que não impede sync depois.
-   A: **Adiado pelo usuário**: "precisamos discutir melhor isso, a partir da infraestrutura que vamos trabalhar."
-3. Q: Exposição de rede e autenticação. (a) só `localhost`, (b) LAN com senha, (c) internet com auth real.
-   A: **(a) só `localhost`, sem autenticação no MVP**, com gatilho de auth ao sair de localhost.
-4. Q: Privacidade, telemetria e LGPD. (a) sem telemetria/terceiros, (b) analytics anônimo, (c) logs detalhados com conteúdo.
-   A: **(a) sem telemetria, sem analytics, sem terceiros**; dados só no volume local.
-5. Q: Backup e durabilidade. (a) exportar/importar pela interface, (b) backup automatizado no host, (c) nada no MVP.
-   A: **(a) exportar e importar pela interface no MVP.**
-6. Q: Idioma da interface e semântica de datas. (a) UI pt-BR + código/commits em inglês + `dd/mm/aaaa`, (b) UI em inglês, (c) i18n.
-   A: **(a) UI em pt-BR, código e commits em inglês, datas `dd/mm/aaaa`.**
-
-**Decisões**
-
-- **D6 — Operação de custo zero, solo, sem prazo externo.** Rationale: MVP pessoal não justifica custo recorrente nem ops; também elimina a opção de Postgres gerenciado e de qualquer serviço de terceiro.
-- **D7 — A aplicação escuta apenas em `localhost`, sem autenticação no MVP.** Rationale: um único usuário na própria máquina; login sem usuários distintos só adiciona fricção. **Gatilho explícito:** no instante em que a aplicação for exposta fora de `localhost` — LAN ou app — a autenticação passa a ser pré-requisito do primeiro acesso externo, não uma melhoria futura.
-- **D8 — Sem telemetria, sem analytics, sem serviços de terceiros; logs não registram conteúdo dos itens** (título, nota, comentário). Rationale: nenhum dado sai da máquina; LGPD resolvida por ausência de tratamento por terceiros, não por política escrita.
-- **D9 — Exportar e importar o histórico em JSON pela própria interface, no MVP.** Rationale: é a única perda irreversível do projeto; exportação manual é mais barata que automação, é testável e serve de migração quando o app chegar. Backup automatizado (Litestream) fica para depois.
-- **D10 — Idioma: UI em pt-BR, identificadores e commits em inglês, datas exibidas em `dd/mm/aaaa`.** Rationale: i18n no MVP é custo sem usuário; separar idioma de produto de idioma de código mantém consistência com `.ia-instructions`.
-
-**Adiado**
-
-- **Offline vs online-only (Q2)** — depende da infraestrutura escolhida na Rodada 2. Retorna na Rodada 3, junto do modelo de dados, para não decidir sincronização antes de saber onde os dados vivem.
-- Backup automatizado contínuo (Litestream) — depois do MVP; a exportação manual cobre o risco enquanto isso.
-- Autenticação — adiada com gatilho (D7), não esquecida.
+Research gaps (Undetermined, no primary source): SQLite best practices in Docker (WAL/backup),
+stability of `node:sqlite` on Node 26, coverage syntax in Vitest 5 in a monorepo, Elysia 1.x, Bun/npm
+workspaces, React Native inside SDK 58, self-hosting Next (`output: 'standalone'`). None of them
+blocks Round 2; the Next vs Vite+Hono comparison will be redone with a primary source before the
+decision.
 
 ---
 
-## Rodada 2 — Stack e arquitetura (aberta, depois reaberta)
+## Round 1 — Constraints
 
-**Data:** 2026-11-10
+**Date:** 2026-11-10
 
-**Primeira formulação (recomendações do agente, NÃO adotadas):** Vite+React / Hono / Drizzle / SQLite / pnpm com `packages/contract` em Zod / container único.
+**Questions**
 
-**Respostas do usuário (substituem as recomendações):**
+1. Q: Deadline, team and cost. (a) solo/no deadline/zero cost, (b) solo with cheap hosting, (c) fixed
+   delivery date.
+   A: **(a) solo, no fixed deadline, zero cost** — only the PC, no cloud.
+2. Q: Offline-first or online-only? (a) online-only, (b) offline-capable from the MVP, (c)
+   online-only with a design that does not prevent sync later.
+   A: **Deferred by the user**: "we need to discuss this better, starting from the infrastructure we
+   are going to work with."
+3. Q: Network exposure and authentication. (a) only `localhost`, (b) LAN with a password, (c)
+   internet with real auth.
+   A: **(a) only `localhost`, no authentication in the MVP**, with an auth trigger when leaving
+   localhost.
+4. Q: Privacy, telemetry and LGPD. (a) no telemetry/third parties, (b) anonymous analytics, (c)
+   detailed logs with content.
+   A: **(a) no telemetry, no analytics, no third parties**; data only in the local volume.
+5. Q: Backup and durability. (a) export/import through the interface, (b) automated backup on the
+   host, (c) nothing in the MVP.
+   A: **(a) export and import through the interface in the MVP.**
+6. Q: Interface language and date semantics. (a) pt-BR UI + code/commits in English + `dd/mm/aaaa`,
+   (b) English UI, (c) i18n.
+   A: **(a) pt-BR UI, code and commits in English, dates `dd/mm/aaaa`.**
 
-1. Q: Formato web + backend.
-   A: **Angular + Java Spring.** Substitui integralmente a opção TypeScript.
-2. Q: Banco.
-   A: **(c) SQLite agora, com caminho de migração ensaiado.**
-3. Q: Acesso a dados.
-   A: **"ORM do Spring"** — ou seja, Spring Data JPA / Hibernate (a confirmar se JPA ou JDBC; ver conflito abaixo).
-4. Q: Formato do monorepo.
-   A: **(a)** — mas a opção original era pnpm/Turbo, inválida neste stack. Precisa ser reinterpretada.
-5. Q: Onde vive o contrato da API.
-   A: **(a)** — mas a opção original era Zod em `packages/contract`, inválida entre Java e TypeScript. Precisa ser reinterpretada.
-6. Q: Empacotamento Docker.
-   A: **(a) um container**, mesma origem. Traduz-se para Spring Boot servindo o build estático do Angular.
+**Decisions**
 
-**Consequências aceitas**
+- **D6 — Zero-cost operation, solo, no external deadline.** Rationale: a personal MVP does not
+  justify recurring cost or ops; it also eliminates the managed Postgres option and any third-party
+  service.
+- **D7 — The application listens only on `localhost`, without authentication in the MVP.**
+  Rationale: a single user on their own machine; a login without distinct users only adds friction.
+  **Explicit trigger:** the moment the application is exposed outside `localhost` — LAN or app —
+  authentication becomes a prerequisite of the first external access, not a future improvement.
+- **D8 — No telemetry, no analytics, no third-party services; logs do not record item content**
+  (title, rating, comment). Rationale: no data leaves the machine; LGPD is solved by the absence of
+  third-party processing, not by a written policy.
+- **D9 — Export and import the history as JSON through the interface itself, in the MVP.**
+  Rationale: it is the only irreversible loss of the project; manual export is cheaper than
+  automation, is testable and serves as a migration when the app arrives. Automated backup
+  (Litestream) comes later.
+- **D10 — Language: pt-BR UI, English identifiers and commits, dates displayed as `dd/mm/aaaa`.**
+  Rationale: i18n in the MVP is cost without a user; separating product language from code language
+  keeps consistency with `.ia-instructions` (now `.ai-instructions`).
 
-- **D11 — Linguagem e runtime: Java + Spring no backend, Angular no frontend.** Decisão do usuário; substitui a recomendação de TypeScript. Não será reaberta, apenas detalhada (versões, build tool).
-- **D12 — Persistência via "ORM do Spring".** Detalhe (JPA vs JDBC) ainda em aberto por causa do conflito com SQLite.
-- **D13 — Monorepo passa a ter dois ecossistemas de build** (Maven ou Gradle + npm). Isso invalida o uso de pnpm workspaces como orquestrador único.
+**Deferred**
 
-**Conflito identificado (factual, a resolver)**
-
-- SQLite não é um dialeto de primeira classe no Hibernate; o suporte tende a ser via `hibernate-community-dialects`, com limitações de DDL, `ALTER TABLE`, `IDENTITY` e locking. Ou seja: **Q2=c (SQLite) + Q3 (JPA) é a combinação de maior atrito deste stack.** Postgres em container continua compatível com D6 (custo zero), porque é local e não gerenciado.
-- Consequência: a decisão "banco × persistência" precisa ser tomada em conjunto, não separadamente.
+- **Offline vs online-only (Q2)** — depends on the infrastructure chosen in Round 2. It returns in
+  Round 3, together with the data model, so that synchronisation is not decided before knowing where
+  the data lives.
+- Continuous automated backup (Litestream) — after the MVP; manual export covers the risk until
+  then.
+- Authentication — deferred with a trigger (D7), not forgotten.
 
 ---
 
-## Rodada 2 — decisões finais
+## Round 2 — Stack and architecture (opened, then reopened)
 
-**Data:** 2026-11-10
+**Date:** 2026-11-10
 
-**Perguntas**
+**First formulation (agent recommendations, NOT adopted):** Vite+React / Hono / Drizzle / SQLite /
+pnpm with `packages/contract` in Zod / single container.
 
-1. Q: Banco × persistência: (a) SQLite+JPA, (b) SQLite+JdbcClient, (c) Postgres+JPA.
-   A: **(c) Postgres 17 em container + Spring Data JPA + Flyway.**
-2. Q: Contrato Java ↔ Angular: (a) OpenAPI gerado + tipos TS gerados, (b) DTOs duplicados, (c) spec só como documentação.
-   A: **(a) OpenAPI gerado pelo `springdoc` + geração de tipos para o Angular.**
-3. Q: Build do backend: Maven ou Gradle.
+**User answers (replace the recommendations):**
+
+1. Q: Web format + backend.
+   A: **Angular + Java Spring.** Fully replaces the TypeScript option.
+2. Q: Database.
+   A: **(c) SQLite now, with a rehearsed migration path.**
+3. Q: Data access.
+   A: **"The Spring ORM"** — that is, Spring Data JPA / Hibernate (to confirm whether JPA or JDBC;
+   see the conflict below).
+4. Q: Monorepo format.
+   A: **(a)** — but the original option was pnpm/Turbo, invalid on this stack. It needs to be
+   reinterpreted.
+5. Q: Where the API contract lives.
+   A: **(a)** — but the original option was Zod in `packages/contract`, invalid between Java and
+   TypeScript. It needs to be reinterpreted.
+6. Q: Docker packaging.
+   A: **(a) one container**, same origin. It translates to Spring Boot serving the static Angular
+   build.
+
+**Accepted consequences**
+
+- **D11 — Language and runtime: Java + Spring on the backend, Angular on the frontend.** User
+  decision; replaces the TypeScript recommendation. It will not be reopened, only detailed
+  (versions, build tool).
+- **D12 — Persistence via "the Spring ORM".** Detail (JPA vs JDBC) still open because of the
+  conflict with SQLite.
+- **D13 — The monorepo now has two build ecosystems** (Maven or Gradle + npm). That invalidates the
+  use of pnpm workspaces as the single orchestrator.
+
+**Conflict identified (factual, to be resolved)**
+
+- SQLite is not a first-class dialect in Hibernate; support tends to come through
+  `hibernate-community-dialects`, with limitations on DDL, `ALTER TABLE`, `IDENTITY` and locking. In
+  other words: **Q2=c (SQLite) + Q3 (JPA) is the highest-friction combination of this stack.**
+  Postgres in a container remains compatible with D6 (zero cost), because it is local and
+  unmanaged.
+- Consequence: the "database × persistence" decision has to be taken together, not separately.
+
+---
+
+## Round 2 — final decisions
+
+**Date:** 2026-11-10
+
+**Questions**
+
+1. Q: Database × persistence: (a) SQLite+JPA, (b) SQLite+JdbcClient, (c) Postgres+JPA.
+   A: **(c) Postgres 17 in a container + Spring Data JPA + Flyway.**
+2. Q: Java ↔ Angular contract: (a) generated OpenAPI + generated TS types, (b) duplicated DTOs, (c)
+   spec only as documentation.
+   A: **(a) OpenAPI generated by `springdoc` + type generation for Angular.**
+3. Q: Backend build: Maven or Gradle.
    A: **Maven.**
-4. Q: Layout do monorepo: (a) apps/api + apps/web + Makefile, (b) Maven multi-módulo com `frontend-maven-plugin`, (c) Nx.
-   A: **(a)** — builds nativos separados, Makefile na raiz.
-5. Q: Empacotamento Docker: (a) um container, (b) dois containers com proxy.
-   A: **(b) dois containers** — nginx servindo o Angular + Spring atrás do proxy `/api`.
+4. Q: Monorepo layout: (a) apps/api + apps/web + Makefile, (b) Maven multi-module with
+   `frontend-maven-plugin`, (c) Nx.
+   A: **(a)** — separate native builds, Makefile at the root.
+5. Q: Docker packaging: (a) one container, (b) two containers with a proxy.
+   A: **(b) two containers** — nginx serving Angular + Spring behind the `/api` proxy.
 
-**Decisões**
+**Decisions**
 
-- **D14 — Postgres em container + Spring Data JPA + Flyway.** *Supersede a resposta SQLite (Q2=c) da formulação anterior.* Rationale: JPA só é de primeira classe sobre Postgres; SQLite exigiria dialeto comunitário do Hibernate com limitações de DDL/`ALTER TABLE`/`IDENTITY`. D6 (custo zero) preservado: é container local, não serviço gerenciado.
-- **D15 — Contrato único via OpenAPI gerado pelo `springdoc`, com tipos TypeScript gerados para o Angular.** Rationale: preserva a intenção de "fonte única de contrato" da resposta original (Zod), adaptada à fronteira Java/TypeScript. Divergência vira erro de build, não bug silencioso.
-- **D16 — Maven** como build do backend (`mvnw` versionado). Rationale: convenção universal em Spring, menos cerimônia que Gradle para 2 tabelas e poucas rotas.
-- **D17 — Layout: `apps/api` (Maven), `apps/web` (Angular/npm), `contracts/openapi.yaml`, `Makefile` e `docker-compose.yml` na raiz.** Rationale: cada ecossistema com build nativo; um único ponto de entrada documentado; sem orquestrador (Turbo/Nx) para 2 apps.
-- **D18 — Dois containers: nginx (estáticos do Angular + proxy `/api`) e Spring.** *Supersede a resposta "um container" da formulação anterior (Q6=a).* Rationale: decisão explícita do usuário na revisão. Consequência aceita: mais configuração (proxy), mas o navegador continua falando com uma única origem — **CORS não é necessário** desde que `/api` seja proxiado pelo nginx; isso passa a ser critério de aceite.
+- **D14 — Postgres in a container + Spring Data JPA + Flyway.** *Supersedes the SQLite answer (Q2=c)
+  of the previous formulation.* Rationale: JPA is only first-class over Postgres; SQLite would
+  require Hibernate's community dialect with limitations on DDL/`ALTER TABLE`/`IDENTITY`. D6 (zero
+  cost) is preserved: it is a local container, not a managed service.
+- **D15 — Single contract via OpenAPI generated by `springdoc`, with TypeScript types generated for
+  Angular.** Rationale: it preserves the "single source of contract" intent of the original answer
+  (Zod), adapted to the Java/TypeScript boundary. Divergence becomes a build error, not a silent
+  bug.
+- **D16 — Maven** as the backend build (versioned `mvnw`). Rationale: the universal Spring
+  convention, less ceremony than Gradle for 2 tables and few routes.
+- **D17 — Layout: `apps/api` (Maven), `apps/web` (Angular/npm), `contracts/openapi.yaml`, `Makefile`
+  and `docker-compose.yml` at the root.** Rationale: each ecosystem with a native build; a single
+  documented entry point; no orchestrator (Turbo/Nx) for 2 apps.
+- **D18 — Two containers: nginx (Angular static files + `/api` proxy) and Spring.** *Supersedes the
+  "one container" answer of the previous formulation (Q6=a).* Rationale: explicit user decision in
+  the review. Accepted consequence: more configuration (proxy), but the browser keeps talking to a
+  single origin — **CORS is not needed** as long as `/api` is proxied by nginx; that becomes an
+  acceptance criterion.
 
-**Reversões registradas**
+**Reversals recorded**
 
-| Item | Antes | Agora | Motivo |
+| Item | Before | Now | Reason |
 | --- | --- | --- | --- |
-| Banco | SQLite (Q2=c, 1ª formulação) | Postgres em container (D14) | Atrito de dialeto com JPA |
-| Empacotamento | Um container (Q6=a) | Dois containers (D18) | Escolha do usuário na revisão |
+| Database | SQLite (Q2=c, 1st formulation) | Postgres in a container (D14) | Dialect friction with JPA |
+| Packaging | One container (Q6=a) | Two containers (D18) | User choice in the review |
 
 ---
 
-## Pesquisa — stack Java/Spring/Angular (novembro/2026)
+## Research — Java/Spring/Angular stack (November 2026)
 
-Substitui, **para fins de decisão**, a pesquisa TypeScript anterior (mantida acima como histórico). Fontes: `repo1.maven.org` maven-metadata, registry npm, docs oficiais e endoflife.date. A busca do `search.maven.org` está com índice defasado e foi descartada como fonte.
+Replaces, **for decision purposes**, the previous TypeScript research (kept above as history).
+Sources: `repo1.maven.org` maven-metadata, npm registry, official docs and endoflife.date. The
+`search.maven.org` index is stale and was discarded as a source.
 
-| Camada | Versão | Confiança |
+| Layer | Version | Confidence |
 | --- | --- | --- |
 | JVM | Temurin **25** LTS (25.0.5+8), EOL 2031-09 | Confirmed |
-| Framework | **Spring Boot 4.1.2** (Spring Framework 7.0.10+), aceita Java 17–27 | Confirmed |
+| Framework | **Spring Boot 4.1.2** (Spring Framework 7.0.10+), accepts Java 17–27 | Confirmed |
 | Build | Maven 3.6.3+ (wrapper) | Confirmed |
-| ORM | Hibernate 7.4.x (via BOM do Boot) | Confirmed artefato; versão exata do BOM pendente |
-| Migração | Flyway (via BOM) | idem |
-| Docs/contrato | `springdoc-openapi-starter-webmvc-ui` **3.2.0** | Confirmed artefato; compatibilidade com 4.1.2 **não verificada** |
-| Codegen web | `orval` **8.47.0** (client Angular `HttpClient`) | Confirmed |
-| Web | Angular **22.2.5** (CLI 22.2.6), builder `application` | Confirmed |
-| Teste web | **Vitest** — default do Angular; `zone.js` não é mais necessário (zoneless default desde v21) | Confirmed |
+| ORM | Hibernate 7.4.x (via the Boot BOM) | Artifact confirmed; exact BOM version pending |
+| Migration | Flyway (via the BOM) | same |
+| Docs/contract | `springdoc-openapi-starter-webmvc-ui` **3.2.0** | Artifact confirmed; compatibility with 4.1.2 **not verified** |
+| Web codegen | `orval` **8.47.0** (Angular `HttpClient` client) | Confirmed |
+| Web | Angular **22.2.5** (CLI 22.2.6), `application` builder | Confirmed |
+| Web tests | **Vitest** — the Angular default; `zone.js` is no longer required (zoneless default since v21) | Confirmed |
 | E2E | Playwright **1.65.0** | Confirmed |
-| Teste API | JUnit 6.1.3, Testcontainers 2.0.5 | Confirmed artefato; BOM do Boot pode gerenciar versões anteriores |
-| Cobertura | JaCoCo **0.8.16** | Confirmed |
+| API tests | JUnit 6.1.3, Testcontainers 2.0.5 | Artifact confirmed; the Boot BOM may manage older versions |
+| Coverage | JaCoCo **0.8.16** | Confirmed |
 
-**Achados que mudam decisões**
+**Findings that change decisions**
 
-- **Spring Boot 3.5 saiu do OSS support em 2026-06-30 e 4.0 termina em 2026-12-31.** Para projeto novo, 4.1.2 é a única linha racional (OSS até 2027-07-31). Não é preferência: as outras linhas estão mortas ou morrendo.
-- **D14 (Postgres) fica validada.** SQLite com JPA exigiria **dois** artefatos de comunidade — `hibernate-community-dialects` (dialeto `org.hibernate.community.dialect.SQLiteDialect`, "best-effort") e `flyway-database-nc-sqlite` (o `flyway-database-sqlite` não existe). Exatamente a dívida que D14 evitou.
-- **D18 (dois containers) fica validada por outro motivo:** o Spring não tem SPA fallback nativo, e um fallback em Java precisaria excluir `/api`, `/actuator` e `/v3/api-docs` para não engolir a API. Com nginx, o problema não existe.
-- **Risco novo em D15:** `springdoc` 3.2.0 é a linha para Boot 4, mas a compatibilidade com 4.1.2 não foi confirmada em fonte primária. Mitigação: smoke test de `/v3/api-docs` no primeiro commit da API; se falhar, a spec passa a ser escrita à mão em `contracts/openapi.yaml` e vira a fonte da verdade, com teste de contrato contra a API.
+- **Spring Boot 3.5 left OSS support on 2026-06-30 and 4.0 ends on 2026-12-31.** For a new project,
+  4.1.2 is the only rational line (OSS until 2027-07-31). It is not a preference: the other lines are
+  dead or dying.
+- **D14 (Postgres) is validated.** SQLite with JPA would require **two** community artifacts —
+  `hibernate-community-dialects` (dialect `org.hibernate.community.dialect.SQLiteDialect`,
+  "best-effort") and `flyway-database-nc-sqlite` (`flyway-database-sqlite` does not exist). Exactly
+  the debt D14 avoided.
+- **D18 (two containers) is validated for another reason:** Spring has no native SPA fallback, and a
+  Java fallback would need to exclude `/api`, `/actuator` and `/v3/api-docs` so as not to swallow the
+  API. With nginx, the problem does not exist.
+- **New risk in D15:** `springdoc` 3.2.0 is the line for Boot 4, but compatibility with 4.1.2 was not
+  confirmed in a primary source. Mitigation: smoke test of `/v3/api-docs` in the first API commit; if
+  it fails, the spec becomes hand-written in `contracts/openapi.yaml` and becomes the source of
+  truth, with a contract test against the API.
 
-**Lacunas que bloqueiam apenas o pin final (não a decisão)**
+**Gaps that block only the final pin (not the decision)**
 
-- Versão de **Node** e peer de **TypeScript** exigidos pelo Angular 22 (`typescript@7` provavelmente está fora do peer; `ng update` deve exigir TS 6.x).
-- Versões exatas de **Hibernate / Flyway / JUnit** geridas pelo BOM do Boot 4.1.2.
-- Tag atual da imagem **postgres** e existência de distroless para Java 25.
-- Se o `springdoc` 3.2.0 emite **OpenAPI 3.1** por default.
+- **Node** version and **TypeScript** peer required by Angular 22 (`typescript@7` is probably outside
+  the peer range; `ng update` should require TS 6.x).
+- Exact versions of **Hibernate / Flyway / JUnit** managed by the Boot 4.1.2 BOM.
+- Current tag of the **postgres** image and the existence of a distroless image for Java 25.
+- Whether `springdoc` 3.2.0 emits **OpenAPI 3.1** by default.
 
 ---
 
-## Perguntas abertas (consolidado)
+## Open questions (consolidated)
 
-| Pergunta | Por que importa | Dona | Necessária até |
+| Question | Why it matters | Owner | Needed by |
 | --- | --- | --- | --- |
-| Modelo de dados, contrato REST, export/import, UI (Rodada 3) | Define o que será construído e testado | Usuário | Antes do código |
-| Offline vs online-only (adiada na Rodada 1) | Decide IDs e se há sincronização | Usuário | Rodada 3 |
-| Lint/format Java e Angular (Rodada 4) | Critério de CI | Usuário | Antes do código |
-| Node/TS do Angular 22, BOM do Boot 4.1.2, tag do Postgres, OpenAPI 3.1 | Pins exatos | Agente (pesquisa) | Antes do primeiro commit |
+| Data model, REST contract, export/import, UI (Round 3) | Defines what will be built and tested | User | Before the code |
+| Offline vs online-only (deferred in Round 1) | Decides IDs and whether there is synchronisation | User | Round 3 |
+| Lint/format for Java and Angular (Round 4) | CI criterion | User | Before the code |
+| Node/TS for Angular 22, Boot 4.1.2 BOM, Postgres tag, OpenAPI 3.1 | Exact pins | Agent (research) | Before the first commit |
 
-## Assunções
+## Assumptions
 
-- "Consumido" significa já finalizado — validar na Rodada 3.
-- O `springdoc` 3.2.0 funciona com Boot 4.1.2 — validar com smoke test; fallback já definido.
-- O usuário não pretende expor a aplicação fora de `localhost` no MVP — D7 tem gatilho escrito caso mude.
+- "Consumed" means already finished — validate in Round 3.
+- `springdoc` 3.2.0 works with Boot 4.1.2 — validate with a smoke test; fallback already defined.
+- The user does not intend to expose the application outside `localhost` in the MVP — D7 has a
+  written trigger in case that changes.
 
 ---
+## Round 3 — interrupted by a new requirement (synchronisation)
 
-## Rodada 3 — interrompida por requisito novo (sincronização)
+**Date:** 2026-11-10
 
-**Data:** 2026-11-10
-
-**Resposta recebida**
+**Answer received**
 
 1. Q: Offline vs online-only.
-   A: **(a)**, acompanhada de um requisito que não estava no option set: *"quando o app chegar, será como funciona o Obsidian free: precisará de um app como o Syncthing para sincronizar um cofre, que conterá todas as informações do usuário. Essa pasta deve ser exposta pra fora do Docker para permitir isso."*
+   A: **(a)**, accompanied by a requirement that was not in the option set: *"when the app arrives, it
+   will work like Obsidian free: it will need an app like Syncthing to synchronise a vault, which
+   will hold all the user's information. That folder must be exposed outside Docker to allow that."*
 
-**Contradição identificada (fato, não preferência)**
+**Contradiction identified (fact, not preference)**
 
-- Syncthing sincroniza **arquivos**. Um diretório de dados do **Postgres** (D14) não é sincronizável por arquivo, e um arquivo SQLite copiado ao vivo corre risco de corrupção. Portanto **D14 + "cofre sincronizado por Syncthing" não podem coexistir**.
-- "Online-only com servidor como fonte da verdade" (Q1=a) também não sobrevive: num cofre sincronizado por arquivo não existe servidor — o arquivo local é a fonte da verdade.
-- As decisões D13 (monorepo de dois ecossistemas), D16 (Maven), D17 (layout) e D18 (containers) ficam **em suspenso** até a definição da arquitetura alvo.
+- Syncthing synchronises **files**. A **Postgres** data directory (D14) is not file-synchronisable,
+  and a live-copied SQLite file risks corruption. Therefore **D14 + "vault synchronised by
+  Syncthing" cannot coexist**.
+- "Online-only with the server as the source of truth" (Q1=a) does not survive either: in a
+  file-synchronised vault there is no server — the local file is the source of truth.
+- Decisions D13 (two-ecosystem monorepo), D16 (Maven), D17 (layout) and D18 (containers) are **on
+  hold** until the target architecture is defined.
 
-**Perguntas 2–6 da Rodada 3**
+**Questions 2–6 of Round 3**
 
-Não foram respondidas e **não serão repetidas neste frame**: "tabela única `consumption`" pressupõe banco relacional. Se o armazenamento virar arquivos, o modelo de dados muda de natureza e será perguntado de novo na Rodada 5.
+They were not answered and **will not be repeated in this frame**: "single `consumption` table"
+presupposes a relational database. If storage becomes files, the data model changes in nature and
+will be asked again in Round 5.
 
-**Pergunta do usuário ao agente**
+**User's question to the agent**
 
-> "Pensando melhor, o que acha de jogar toda a stack atual fora e pensar em um app nativo, como o Obsidian, para PC?"
+> "Thinking it over, what do you think about throwing the whole current stack away and thinking about
+> a native app, like Obsidian, for PC?"
 
-**Deferido**
+**Deferred**
 
-- Rodada 3 (dados, contrato, UI), Rodada 4 (qualidade/ops) e Rodada 5 (confirmação) — suspensas até a decisão de arquitetura.
+- Round 3 (data, contract, UI), Round 4 (quality/ops) and Round 5 (confirmation) — suspended until the
+  architecture decision.
 
 ---
 
-## Pesquisa — app nativo local-first (novembro/2026)
+## Research — local-first native app (November 2026)
 
-Fontes: crates.io, npm, GitHub Releases, docs oficiais do Tauri/Electron/Syncthing.
+Sources: crates.io, npm, GitHub Releases, official Tauri/Electron/Syncthing docs.
 
-| Item | Versão | Confiança |
+| Item | Version | Confidence |
 | --- | --- | --- |
-| Tauri (crate) | **2.12.5** (3.0 em alpha) | Confirmed |
+| Tauri (crate) | **2.12.5** (3.0 in alpha) | Confirmed |
 | `@tauri-apps/api` / `cli` | 2.12.4 | Confirmed |
 | `tauri-plugin-fs` | 2.7.1 | Confirmed |
-| `tauri-driver` / `@wdio/tauri-service` | 2.1.0 / existe (versão exata pendente) | Confirmed |
+| `tauri-driver` / `@wdio/tauri-service` | 2.1.0 / exists (exact version pending) | Confirmed |
 | Electron | **45.2.3** (Chromium 156, Node 24) | Confirmed |
-| Playwright | 1.65.0 (suporte a Electron é **experimental**) | Confirmed |
+| Playwright | 1.65.0 (Electron support is **experimental**) | Confirmed |
 | Avalonia / Flutter / Compose MP / egui / iced | 12.1.6 / 3.47.9 / 1.12.2 / 0.37.0 / 0.14.0 | Confirmed |
 | Syncthing | **2.1.7** | Confirmed |
 | Angular | 22.2.5 | Confirmed |
 | Capacitor / Ionic Angular | 8.6.0 / 9.0.10 | Confirmed |
 | `gray-matter` / `js-yaml` / `remark-frontmatter` | 4.0.3 / 5.5.0 / 5.0.0 | Confirmed |
-| Rust YAML | `yaml-rust2` 0.13.0 — **`serde_yaml` está deprecated** | Confirmed |
-| `cr-sqlite` | 0.16.3, **sem release desde jan/2024** | Confirmed → não usar |
+| Rust YAML | `yaml-rust2` 0.13.0 — **`serde_yaml` is deprecated** | Confirmed |
+| `cr-sqlite` | 0.16.3, **no release since Jan/2024** | Confirmed → do not use |
 
-**Achados que mudam decisões**
+**Findings that change decisions**
 
-- **Angular é template oficial do `create-tauri-app`.** O pivot **não** descarta a escolha de Angular (D11 parcialmente sobrevive): morrem Spring/Postgres/Maven/Flyway/Docker/nginx, não o frontend. Isso reduz muito o custo do pivot.
-- **Syncthing resolve conflito por arquivo inteiro.** O perdedor vira `<arquivo>.sync-conflict-<data>-<hora>-<device>.<ext>` e **o arquivo de conflito passa a ser sincronizado como arquivo normal** para todos os dispositivos. Vence a mtime mais antiga. Consequência direta: **um arquivo por item é requisito, não preferência** — um arquivo único grande perde tudo num conflito e re-hasheia o arquivo inteiro a cada save.
-- **Mobile por Syncthing tem atrito real.** O app oficial Android do Syncthing está com repositório **arquivado** (último push 2024-12); o caminho ativo é o **Syncthing-Fork**. No iOS não há app oficial gratuito: **Möbius Sync é pago** e existe o `SushiTrain` (open source). Isso não invalida o modelo, mas precisa entrar no SPEC como restrição do futuro app, não como detalhe.
-- **E2E de app Tauri é viável** (atende `.ia-instructions`): `@wdio/tauri-service` com WebDriver embutido em Windows/Linux/macOS, mais "browser mode" para testes de componente rápidos. `tauri-driver` puro não cobre macOS.
-- **Distribuição Windows tem custo real:** o Smart App Control do Win11 bloqueia app não assinado mesmo sem download, e certificado EV não dá mais reputação instantânea no SmartScreen. Alternativa barata citada: Azure Artifact Signing.
-- **Electron como alternativa:** 45.2.3, E2E maduro via Playwright (experimental, mas suportado), porém Chromium embutido (tamanho/RAM) e a recomendação de não usar `file://`.
+- **Angular is an official `create-tauri-app` template.** The pivot does **not** discard the Angular
+  choice (D11 partially survives): Spring/Postgres/Maven/Flyway/Docker/nginx die, not the frontend.
+  That greatly reduces the cost of the pivot.
+- **Syncthing resolves conflicts per whole file.** The loser becomes
+  `<file>.sync-conflict-<date>-<time>-<device>.<ext>` and **the conflict file is then synchronised as
+  a normal file** to every device. The oldest mtime wins. Direct consequence: **one file per item is
+  a requirement, not a preference** — a single large file loses everything in a conflict and
+  re-hashes the whole file on every save.
+- **Mobile through Syncthing has real friction.** The official Syncthing Android app has an
+  **archived** repository (last push 2024-12); the active path is **Syncthing-Fork**. On iOS there is
+  no free official app: **Möbius Sync is paid** and `SushiTrain` exists (open source). This does not
+  invalidate the model, but it has to enter the SPEC as a constraint of the future app, not as a
+  detail.
+- **E2E of a Tauri app is viable** (satisfies `.ia-instructions`, now `.ai-instructions`):
+  `@wdio/tauri-service` with an
+  embedded WebDriver on Windows/Linux/macOS, plus "browser mode" for fast component tests. Pure
+  `tauri-driver` does not cover macOS.
+- **Windows distribution has a real cost:** Win11's Smart App Control blocks unsigned apps even
+  without a download, and an EV certificate no longer gives instant reputation on SmartScreen. Cheap
+  alternative cited: Azure Artifact Signing.
+- **Electron as an alternative:** 45.2.3, mature E2E through Playwright (experimental, but
+  supported), however with an embedded Chromium (size/RAM) and the recommendation not to use
+  `file://`.
 
-**Pendências da pesquisa (Undetermined)**
+**Research gaps (Undetermined)**
 
-- MSRV do Tauri 2.12; maturidade real do Tauri Mobile; tamanho/RAM Tauri vs Electron com fonte; se o formato de vault do Obsidian é documentado para escrita por terceiros; risco de SQLite dentro de pasta Syncthing (hoje só *Inferred*); Angular dentro do protocolo `tauri://` (roteamento/CSP/`fetch`).
-
----
-
-## Rodada 4 — Arquitetura alvo (decidida) + dúvida sobre Obsidian
-
-**Data:** 2026-11-10
-
-**Perguntas**
-
-1. Q: Arquitetura alvo: (a) app nativo + cofre, (b) servidor atual, (c) híbrido, (d) não construir.
-   A: **(a) app nativo + cofre de arquivos.**
-2. Q: Por que construir o app, em vez de usar Obsidian.
-   A: **Não respondida.** O usuário devolveu a pergunta: *"Meu maior problema seria com a manipulação dos dados, por exemplo ter estatísticas mais avançadas, tipo quantas páginas leu num x tempo, qual a editora mais lida. Será que o Obsidian já não resolve isso?"*
-
-**Decisões**
-
-- **D19 — Arquitetura: app desktop nativo + cofre de arquivos sincronizado por Syncthing.** Rationale: é o único modelo em que o requisito do usuário ("cofre como o Obsidian free, sincronizado por Syncthing") é coerente por construção. Descartadas por incompatibilidade: D12 (JPA), D13 (dois ecossistemas), D14 (Postgres), D15 (OpenAPI), D16 (Maven), D17 (layout), D18 (containers). D11 sobrevive parcialmente: Angular continua como frontend.
-
-**Descoberta relevante para a Rodada 5**
-
-Os exemplos dados pelo usuário ("quantas páginas leu num período", "editora mais lida") **não são cobertos pelo modelo de dados atual**: exigem progresso de leitura (início/fim ou páginas) e metadados específicos de livro (editora, páginas). Isso reabre a decisão "só consumido / sem status" da Rodada 3 (Q3) e amplia o modelo.
-
-**Adiado**
-
-- Q2 vira a pergunta central da Rodada 5, porque decide se o app se justifica.
+- Tauri 2.12 MSRV; real maturity of Tauri Mobile; Tauri vs Electron size/RAM with a source; whether
+  Obsidian's vault format is documented for third-party writes; risk of SQLite inside a Syncthing
+  folder (today only *Inferred*); Angular inside the `tauri://` protocol (routing/CSP/`fetch`).
 
 ---
 
-## Rodada 5 — Estatísticas e modelo de dados
+## Round 4 — Target architecture (decided) + doubt about Obsidian
 
-**Data:** 2026-11-10
+**Date:** 2026-11-10
 
-**Clarificação do usuário (muda o escopo)**
+**Questions**
 
-> "O Syncthing foi só um exemplo; como o usuário compartilha esse cofre é problema dele."
+1. Q: Target architecture: (a) native app + vault, (b) current server, (c) hybrid, (d) do not build.
+   A: **(a) native app + file vault.**
+2. Q: Why build the app, instead of using Obsidian.
+   A: **Not answered.** The user returned the question: *"My biggest problem would be handling the
+   data, for example having more advanced statistics, like how many pages were read in a given time,
+   which publisher was read the most. Wouldn't Obsidian already solve that?"*
 
-Consequência: **sincronização sai do escopo do produto**. O app lê e escreve uma pasta local; distribuir/compartilhar essa pasta é responsabilidade do usuário. Isso remove a necessidade de UI de resolução de `.sync-conflict-*`, de lógica de merge e de qualquer desenho de sync entre dispositivos.
+**Decisions**
 
-**Perguntas**
+- **D19 — Architecture: native desktop app + file vault synchronised by Syncthing.** Rationale: it is
+  the only model in which the user's requirement ("a vault like Obsidian free, synchronised by
+  Syncthing") is coherent by construction. Discarded for incompatibility: D12 (JPA), D13 (two
+  ecosystems), D14 (Postgres), D15 (OpenAPI), D16 (Maven), D17 (layout), D18 (containers). D11
+  partially survives: Angular remains as the frontend.
 
-1. Q: Estatística é central ou acessória?
-   A: **Central.** *"Ignore o Obsidian, vamos construir o Consumed."*
-2. Q: Como medir "páginas lidas num período" — (a) só `finished_on`, (b) `started_on`+`finished_on` com rateio, (c) sessões de leitura.
-   A: **Deferida** — "decisão para depois".
-3. Q: Metadados por tipo de mídia — (a) campos opcionais no mesmo arquivo, (b) saco livre, (c) arquivo por tipo.
-   A: **(a) campos opcionais por tipo no mesmo arquivo.**
-4. Q: Reconsumo — (a) um arquivo por evento, (b) um arquivo por obra, (c) proibir duplicado.
-   A: **Deferida** — "ainda vamos discutir esse tipo de coisa depois".
+**Discovery relevant to Round 5**
 
-**Decisões**
+The examples given by the user ("how many pages were read in a period", "most-read publisher") **are
+not covered by the current data model**: they require reading progress (start/end or pages) and
+book-specific metadata (publisher, pages). That reopens the "only consumed / no status" decision of
+Round 3 (Q3) and widens the model.
 
-- **D20 — Estatísticas são requisito central, não acessório.** O app se justifica pela UX e pelas estatísticas; a alternativa "usar Obsidian" está descartada por decisão do usuário. Rationale: sem isso, a arquitetura de cofre de arquivos não pagaria o custo de construir.
-- **D21 — Metadados específicos por tipo, opcionais, no mesmo arquivo.** Livro: `pages`, `publisher`, `author`, `started_on`, `finished_on`. Filme: `director`, `runtime`, `year`, `watched_on`. Só os campos relevantes existem no arquivo. Rationale: validação forte onde a estatística depende (número e data), sem travar mídias futuras.
-- **D22 — Sincronização está FORA do escopo.** O app não sincroniza, não resolve conflito e não conhece a nuvem; ele recebe um caminho de pasta e opera ali. Rationale: decisão explícita do usuário.
+**Deferred**
 
-**Deferido com mitigação de custo**
-
-- **Medição de páginas (Q2):** o schema já inclui `started_on` e `finished_on` como opcionais. Assim, decidir depois entre "só data de término" ou "rateio pelo intervalo" vira **regra de consulta**, não migração de dados.
-- **Reconsumo (Q4):** o padrão do formato é permitir duplicados (um arquivo por evento). Decidir depois só restringe ou agrupa; não exige mudar o armazenamento.
-
-**Assunções novas**
-
-- O cofre é uma pasta comum do sistema de arquivos, aberta pelo app por um caminho configurado. Nenhum serviço, porta ou processo em background.
+- Q2 becomes the central question of Round 5, because it decides whether the app justifies itself.
 
 ---
 
-## Rodada 6 — Armazenamento, shell e telas
+## Round 5 — Statistics and data model
 
-**Data:** 2026-11-10
+**Date:** 2026-11-10
 
-**Perguntas**
+**User clarification (changes the scope)**
 
-1. Q: Formato de cada item — (a) Markdown+frontmatter, (b) JSON por item, (c) arquivo único.
-   A: **Nenhuma.** O usuário corrigiu a premissa: *"Você tá levando a parte do Obsidian a sério demais, a única comparação era com o formato do cofre. Podemos usar um banco de dados normalmente para os registros."*
-2. Q: Shell nativo — Tauri, Electron, PWA.
-   A: **(b) Electron.** O usuário perguntou o que é E2E (respondido na conversa).
-3. Q: Layout e nomes de arquivo no cofre.
-   A: **Respondido em Q1** — sem arquivos por item, não há convenção de nome a definir. Resta apenas onde fica o arquivo do banco.
-4. Q: Telas do MVP.
-   A: **Definidas no Figma**: `https://www.figma.com/design/9DQhGphfeBrbPN3KTEPP71/Consumed`
+> "Syncthing was just an example; how the user shares that vault is their problem."
 
-**Decisões**
+Consequence: **synchronisation leaves the product scope**. The app reads and writes a local folder;
+distributing/sharing that folder is the user's responsibility. That removes the need for UI to
+resolve `.sync-conflict-*`, for merge logic and for any cross-device sync design.
 
-- **D23 — Armazenamento em banco de dados local (SQLite), não em arquivos por item.** *Supersede a premissa "um arquivo por item" de D19.* Rationale: a comparação com o Obsidian era sobre o *formato do cofre* (uma pasta que o usuário pode mover/compartilhar), não sobre arquivos Markdown. Com sync fora de escopo (D22), o argumento de segurança de sincronização desaparece e um banco local é mais simples, tipado e consultável.
-- **D24 — Shell: Electron 45.2.3 + Angular 22.** Rationale: uma linguagem só (TypeScript), I/O de arquivo via Node sem camada nova, E2E com Playwright e webview Chromium consistente entre sistemas.
+**Questions**
 
-**Consequências do D23**
+1. Q: Are statistics central or accessory?
+   A: **Central.** *"Ignore Obsidian, we are going to build Consumed."*
+2. Q: How to measure "pages read in a period" — (a) only `finished_on`, (b) `started_on`+`finished_on`
+   with apportioning, (c) reading sessions.
+   A: **Deferred** — "decision for later".
+3. Q: Metadata per media type — (a) optional fields in the same file, (b) free-form bag, (c) file per
+   type.
+   A: **(a) optional fields per type in the same file.**
+4. Q: Reconsumption — (a) one file per event, (b) one file per work, (c) forbid duplicates.
+   A: **Deferred** — "we will still discuss this kind of thing later".
 
-- Saem do stack: Markdown, frontmatter, `gray-matter`, `js-yaml`, e a discussão de ambiguidade de tipos do YAML.
-- D21 (campos opcionais por tipo) **sobrevive**, agora como colunas anuláveis na mesma tabela — melhor ainda para estatística (SQL direto).
-- O "cofre" passa a ser uma pasta contendo o arquivo do banco (`consumed.db`), que o usuário pode mover, copiar e versionar por conta própria.
+**Decisions**
 
-**Inventário do Figma (6 telas)**
+- **D20 — Statistics are a central requirement, not an accessory.** The app justifies itself through
+  the UX and the statistics; the "use Obsidian" alternative is discarded by user decision. Rationale:
+  without it, the file-vault architecture would not pay for the cost of building.
+- **D21 — Type-specific metadata, optional, in the same file.** Book: `pages`, `publisher`, `author`,
+  `started_on`, `finished_on`. Film: `director`, `runtime`, `year`, `watched_on`. Only the relevant
+  fields exist in the file. Rationale: strong validation where the statistics depend on it (number
+  and date), without blocking future media.
+- **D22 — Synchronisation is OUT of scope.** The app does not synchronise, does not resolve conflicts
+  and does not know about the cloud; it receives a folder path and operates there. Rationale:
+  explicit user decision.
 
-| Tela | Conteúdo |
+**Deferred with cost mitigation**
+
+- **Page measurement (Q2):** the schema already includes `started_on` and `finished_on` as optional.
+  So deciding later between "only the end date" or "apportioning over the interval" becomes a **query
+  rule**, not a data migration.
+- **Reconsumption (Q4):** the format default is to allow duplicates (one file per event). Deciding
+  later only restricts or groups; it does not require changing the storage.
+
+**New assumptions**
+
+- The vault is a normal filesystem folder, opened by the app through a configured path. No service,
+  port or background process.
+
+---
+
+## Round 6 — Storage, shell and screens
+
+**Date:** 2026-11-10
+
+**Questions**
+
+1. Q: Format of each item — (a) Markdown+frontmatter, (b) JSON per item, (c) single file.
+   A: **None.** The user corrected the premise: *"You are taking the Obsidian part too seriously, the
+   only comparison was with the vault format. We can use a database normally for the records."*
+2. Q: Native shell — Tauri, Electron, PWA.
+   A: **(b) Electron.** The user asked what E2E is (answered in the conversation).
+3. Q: Layout and file names in the vault.
+   A: **Answered in Q1** — without files per item, there is no naming convention to define. Only
+   where the database file lives remains.
+4. Q: MVP screens.
+   A: **Defined in Figma**: `https://www.figma.com/design/9DQhGphfeBrbPN3KTEPP71/Consumed`
+
+**Decisions**
+
+- **D23 — Storage in a local database (SQLite), not in files per item.** *Supersedes the "one file per
+  item" premise of D19.* Rationale: the comparison with Obsidian was about the *vault format* (a
+  folder the user can move/share), not about Markdown files. With sync out of scope (D22), the
+  synchronisation-safety argument disappears and a local database is simpler, typed and queryable.
+- **D24 — Shell: Electron 45.2.3 + Angular 22.** Rationale: a single language (TypeScript), file I/O
+  through Node without a new layer, E2E with Playwright and a consistent Chromium webview across
+  systems.
+
+**Consequences of D23**
+
+- Out of the stack: Markdown, frontmatter, `gray-matter`, `js-yaml`, and the discussion of YAML type
+  ambiguity.
+- D21 (optional fields per type) **survives**, now as nullable columns in the same table — even better
+  for statistics (direct SQL).
+- The "vault" becomes a folder holding the database file (`consumed.db`), which the user can move,
+  copy and version on their own.
+
+**Figma inventory (6 screens)**
+
+| Screen | Content |
 | --- | --- |
-| **Home** | Header com perfil/avatar, navbar (HOME · FILMS · BOOKS · STATISTICS), "LAST 5 MOVIES WATCHED" (5 cards), "LAST 5 BOOKS READ" (5 cards), um painel lateral de 264×571 (conteúdo não identificado) |
-| **Films** | Grid de 9 pôsteres (5 colunas) + barra de busca |
-| **Books** | Grid de 10 capas + barra de busca |
-| **Filme Selected** | Pôster, título com ano, nota numérica ("10"), "Watched on", nota livre, e metadados: Directed by, Running time, Screenplay by, Produced by, Distributed by, Language |
-| **Book Selected** | Capa, título com ano, nota ("10"), "Read on", nota livre, e metadados: Author, Publisher, Pages, Language, ISBN |
-| **Statistics** | **Vazia** — só header, navbar e rodapé |
+| **Home** | Header with profile/avatar, navbar (HOME · FILMS · BOOKS · STATISTICS), "LAST 5 MOVIES WATCHED" (5 cards), "LAST 5 BOOKS READ" (5 cards), a 264×571 side panel (content not identified) |
+| **Films** | Grid of 9 posters (5 columns) + search bar |
+| **Books** | Grid of 10 covers + search bar |
+| **Film Selected** | Poster, title with year, numeric rating ("10"), "Watched on", free-text note, and metadata: Directed by, Running time, Screenplay by, Produced by, Distributed by, Language |
+| **Book Selected** | Cover, title with year, rating ("10"), "Read on", free-text note, and metadata: Author, Publisher, Pages, Language, ISBN |
+| **Statistics** | **Empty** — only header, navbar and footer |
 
-**Lacunas que o Figma cria**
+**Gaps the Figma creates**
 
-- **Escala de nota:** o design mostra `10`, não `1–5`. Precisa ser confirmado.
-- **Imagens:** todas as telas dependem de pôster/capa, e o Figma não define a origem (URL, arquivo local ou nenhuma).
-- **Statistics está vazia** justamente na tela que corresponde ao requisito central (D20).
-- **Campo de busca** aparece em Films e Books, mas não há comportamento definido (título? autor? instantâneo?).
-
----
-
-## Rodada 7 — Modelo, métricas e busca
-
-**Data:** 2026-11-10
-
-**Perguntas**
-
-1. Q: Escala de nota — 0–10, 1–5 estrelas, 0–10 com meio ponto.
-   A: **(a) inteiro de 0 a 10.**
-2. Q: Origem das imagens — arquivo local, URL, nenhuma.
-   A: **(a) arquivo local copiado para o cofre.**
-3. Q: Conteúdo da tela Statistics.
-   A: **(a) quatro números + um gráfico:** itens por mês, páginas por mês, nota média, editora mais lida.
-4. Q: Onde fica o arquivo do banco.
-   A: **(a) pasta escolhida pelo usuário na primeira execução.**
-5. Q: Comportamento da busca.
-   A: **(b) título + autor/editora/direção**, insensível a acento e caixa.
-6. Q: O painel lateral da Home (264×571).
-   A: **Não decidido pelo usuário** — "não decidi ainda, por isso está em branco".
-
-**Decisões**
-
-- **D25 — Nota inteira de 0 a 10.** Rationale: é a escala que o Figma desenha; inteiro mantém média simples.
-- **D26 — Imagens copiadas para dentro do cofre.** Rationale: o cofre continua autossuficiente e não depende de URLs que apodrecem.
-- **D27 — Métricas de estatística: itens por mês, páginas por mês, nota média, editora mais lida, com gráfico.** Rationale: todas derivam de campos já modelados.
-- **D28 — Banco em pasta escolhida pelo usuário (`consumed.db`).** Rationale: preserva o conceito de cofre e torna backup e migração triviais.
-- **D29 — Busca por título, autor, editora ou direção, sem acento e sem caixa, instantânea.** Rationale: cobre a maioria dos casos sem indexação extra.
-
-**Fatos verificados (registry npm)**
-
-- Angular 22.2.5 exige Node `^22.22.3 || ^24.15.0 || >=26` → usar **Node 24 LTS**.
-- Angular 22 (`@angular/build` 22.2.6) exige TypeScript `>=6.0 <6.1` → **TypeScript 7.0.2 é incompatível**. Pinar TS 6.0.x.
-- Vitest compatível: `^4.0.8 || ^5.0.0`.
-
-**Adiado**
-
-- **Painel lateral da Home:** sem decisão; o MVP não deve reservar espaço nem inventar conteúdo.
+- **Rating scale:** the design shows `10`, not `1–5`. It needs to be confirmed.
+- **Images:** every screen depends on a poster/cover, and the Figma does not define the origin (URL,
+  local file or none).
+- **Statistics is empty** precisely on the screen that corresponds to the central requirement (D20).
+- **Search field** appears in Films and Books, but there is no defined behaviour (title? author?
+  instant?).
 
 ---
 
-## Rodada 8 — Cadastro, qualidade e distribuição
+## Round 7 — Model, metrics and search
 
-**Data:** 2026-11-10
+**Date:** 2026-11-10
 
-**Perguntas**
+**Questions**
 
-1. Q: Como cadastrar/editar, já que o Figma não tem essa tela — modal, rota dedicada, painel fixo.
-   A: **(a) diálogo modal** aberto por botão "+".
-2. Q: Estratégia de testes — Vitest+Playwright com gate, só unitário, sem gate.
-   A: **(a) Vitest + Playwright (Electron) + gate de 80%.**
-3. Q: Lint/format — ESLint Angular + Prettier, Biome, nenhum.
+1. Q: Rating scale — 0–10, 1–5 stars, 0–10 with half points.
+   A: **(a) integer from 0 to 10.**
+2. Q: Origin of the images — local file, URL, none.
+   A: **(a) local file copied into the vault.**
+3. Q: Content of the Statistics screen.
+   A: **(a) four numbers + one chart:** items per month, pages per month, average rating, most-read
+   publisher.
+4. Q: Where the database file lives.
+   A: **(a) folder chosen by the user on first run.**
+5. Q: Search behaviour.
+   A: **(b) title + author/publisher/director**, insensitive to accents and case.
+6. Q: The Home side panel (264×571).
+   A: **Not decided by the user** — "I haven't decided yet, that's why it is blank".
+
+**Decisions**
+
+- **D25 — Integer rating from 0 to 10.** Rationale: it is the scale the Figma draws; an integer keeps
+  the average simple.
+- **D26 — Images copied into the vault.** Rationale: the vault stays self-contained and does not
+  depend on URLs that rot.
+- **D27 — Statistics metrics: items per month, pages per month, average rating, most-read publisher,
+  with a chart.** Rationale: all of them derive from already modelled fields.
+- **D28 — Database in a folder chosen by the user (`consumed.db`).** Rationale: preserves the vault
+  concept and makes backup and migration trivial.
+- **D29 — Search by title, author, publisher or director, without accents and without case, instant.**
+  Rationale: covers most cases without extra indexing.
+
+**Verified facts (npm registry)**
+
+- Angular 22.2.5 requires Node `^22.22.3 || ^24.15.0 || >=26` → use **Node 24 LTS**.
+- Angular 22 (`@angular/build` 22.2.6) requires TypeScript `>=6.0 <6.1` → **TypeScript 7.0.2 is
+  incompatible**. Pin TS 6.0.x.
+- Compatible Vitest: `^4.0.8 || ^5.0.0`.
+
+**Deferred**
+
+- **Home side panel:** no decision; the MVP must not reserve space nor invent content.
+
+---
+
+## Round 8 — Creating, quality and distribution
+
+**Date:** 2026-11-10
+
+**Questions**
+
+1. Q: How to create/edit, since the Figma has no such screen — modal, dedicated route, fixed panel.
+   A: **(a) modal dialog** opened by a "+" button.
+2. Q: Testing strategy — Vitest+Playwright with a gate, unit only, no gate.
+   A: **(a) Vitest + Playwright (Electron) + 80% gate.**
+3. Q: Lint/format — ESLint Angular + Prettier, Biome, none.
    A: **(a) ESLint (Angular) + Prettier.**
-4. Q: Empacotamento — electron-builder, electron-forge, nenhum.
+4. Q: Packaging — electron-builder, electron-forge, none.
    A: **(a) electron-builder.**
-5. Q: CI — GitHub Actions, GitLab, nenhum.
-   A: **(a) GitHub Actions.** O usuário criou o repositório no GitHub e vinculou.
-6. Q: Alvo de distribuição — Linux, Linux+Windows, os três.
+5. Q: CI — GitHub Actions, GitLab, none.
+   A: **(a) GitHub Actions.** The user created the repository on GitHub and linked it.
+6. Q: Distribution target — Linux, Linux+Windows, all three.
    A: **(a) Linux (AppImage + deb).**
 
-**Decisões**
+**Decisions**
 
-- **D30 — Cadastro e edição em diálogo modal.**
-- **D31 — Vitest + Playwright (Electron) + gate de 80% de linha e branch.**
+- **D30 — Creating and editing in a modal dialog.**
+- **D31 — Vitest + Playwright (Electron) + 80% line and branch gate.**
 - **D32 — ESLint (Angular) + Prettier.**
-- **D33 — `electron-builder` para instaladores.**
-- **D34 — CI no GitHub Actions**; remote verificado em `.git/config`: `git@github.com:georgejrdev/Consumed.git`.
-- **D35 — Distribuição Linux apenas** (AppImage + `.deb`) no MVP.
+- **D33 — `electron-builder` for installers.**
+- **D34 — CI on GitHub Actions**; remote verified in `.git/config`:
+  `git@github.com:georgejrdev/Consumed.git`.
+- **D35 — Linux distribution only** (AppImage + `.deb`) in the MVP.
 
-**Fatos verificados**
+**Verified facts**
 
-- `remote.origin.url = git@github.com:georgejrdev/Consumed.git` (leitura de `.git/config`).
+- `remote.origin.url = git@github.com:georgejrdev/Consumed.git` (read from `.git/config`).
 
-**Encerramento da fronteira**
+**Closing the frontier**
 
-Com D30–D35, não resta decisão de produto em aberto. Permanecem como perguntas abertas apenas itens explicitamente adiados pelo usuário (painel lateral da Home, medição de páginas, reconsumo, app mobile) e uma escolha técnica que não altera comportamento (driver SQLite).
-
----
-
-## Rodada 9 — Confirmação
-
-**Data:** 2026-11-10
-
-**Pergunta**
-
-1. Q: O SPEC está aprovado como está?
-   A: **(a) Sim, aprovado.**
-
-**Decisão**
-
-- **Aprovação do SPEC.** `docs/spec/SPEC.md` marcado como `Status: approved`. É a fonte da verdade para escopo e aceite; este log explica o porquê de cada decisão.
-
-**Ressalvas registradas na aprovação**
-
-- O E2E com Playwright + Electron é suportado, mas a própria Playwright marca o suporte como experimental. Fallback declarado: testar o renderer no browser com IPC mockado e cobrir o banco por teste de integração, caso o E2E de Electron se mostre instável.
-- Quatro itens ficaram fora do MVP por decisão consciente: painel lateral da Home, medição de páginas por rateio, política de reconsumo e app mobile.
-
-**Encerramento**
-
-- Fronteira de decisões: vazia, exceto pelos itens adiados acima.
-- Nada fora de `docs/spec/` foi criado ou modificado.
+With D30–D35, no product decision remains open. Only items explicitly deferred by the user remain as
+open questions (Home side panel, page measurement, reconsumption, mobile app) and one technical choice
+that does not change behaviour (SQLite driver).
 
 ---
 
+## Round 9 — Confirmation
 
+**Date:** 2026-11-10
 
+**Question**
 
+1. Q: Is the SPEC approved as it stands?
+   A: **(a) Yes, approved.**
 
+**Decision**
 
+- **SPEC approval.** `docs/spec/SPEC.md` marked as `Status: approved`. It is the source of truth for
+  scope and acceptance; this log explains the why of each decision.
 
+**Caveats recorded at approval**
 
+- Playwright + Electron E2E is supported, but Playwright itself marks the support as experimental.
+  Declared fallback: test the renderer in the browser with a mocked IPC and cover the database with an
+  integration test, should the Electron E2E prove unstable.
+- Four items stayed out of the MVP by conscious decision: Home side panel, page measurement by
+  apportioning, reconsumption policy and mobile app.
 
+**Closure**
 
-## Rodada 10 — correções observadas no uso (2026-11-10)
+- Decision frontier: empty, except for the items deferred above.
+- Nothing outside `docs/spec/` was created or modified.
 
-**Contexto**
+---
+## Round 10 — corrections observed in use (2026-11-10)
 
-Cinco problemas foram observados após a primeira versão funcional: redundância entre "Lido em" e início/fim da leitura; nomes que se repetem sem sugestões; capa de livro que não carregava; observações fora do bloco previsto no design; e ausência de estado de leitura com feedback visual na capa.
+**Context**
 
-**Decisões**
+Five problems were observed after the first working version: redundancy between "Lido em" and the
+reading start/end; names repeating without suggestions; a book cover that did not load; notes outside
+the block planned in the design; and the absence of a reading state with visual feedback on the cover.
 
-- **D36 — Data de consumo do livro é derivada.** `ItemInput.consumed_on` passa a ser opcional para livro; o processo main usa `finished_on`, senão `started_on`, senão a data atual. Na edição, a data já gravada é preservada quando o formulário não envia outra. A coluna continua NOT NULL. O detalhe de livro mostra apenas início e fim; o de filme mostra "Assistido em". Elimina a redundância sem perder a data usada em ordenação e estatísticas.
-- **D37 — Nomes repetíveis viram listas com sugestões.** `author`, `screenplay_by`, `produced_by` e `distributed_by` são `string[]` (JSON em TEXT, com leitura legada de texto puro/`;`). `publisher`, `director` e `language` continuam únicos. A UI sugere valores já usados, filtrados por tipo, e aceita valor novo. Listas só onde a repetição é real.
-- **D38 — Estado do livro e regra de consumo.** `reading_status` (`nao_lido`, `lendo`, `lido`) com default `lido`; bancos antigos recebem a coluna e backfill `lido`. A capa reflete o estado (grayscale, saturação reduzida, colorida) no card e no detalhe. Apenas `lido` conta como consumido: Home e Estatísticas usam `onlyConsumed`. "Lendo" e "não lido" continuam visíveis na grade de Books.
-- **D39 — Observações em bloco próprio.** Capa e informações seguem lado a lado num wrapper `.main`; `notes` ocupa um bloco de largura total abaixo dessa linha, com `--surface` e borda 2px, como no design.
-- **D40 — Capa via host fixo.** `media:///arquivo` era normalizado pelo Chromium para host = nome do arquivo, retornando 404. A URL passa a ser `media://vault/<arquivo>`; o handler exige `hostname === 'vault'`, confina o caminho a `<cofre>/imagens/` e revalida com `realpath` para não seguir symlinks para fora. O esquema é registrado com `standard`, `secure`, `supportFetchAPI` e `stream`; não foi necessário `corsEnabled`, pois o renderer usa `<img>` e não `fetch`.
+**Decisions**
 
-**Ajustes decorrentes**
+- **D36 — The book consumption date is derived.** `ItemInput.consumed_on` becomes optional for a book;
+  the main process uses `finished_on`, else `started_on`, else the current date. On edit, the date
+  already stored is preserved when the form does not send another. The column stays NOT NULL. The book
+  detail shows only start and end; the film detail shows "Assistido em". That removes the redundancy
+  without losing the date used for ordering and statistics.
+- **D37 — Repeatable names become lists with suggestions.** `author`, `screenplay_by`, `produced_by`
+  and `distributed_by` are `string[]` (JSON in TEXT, with legacy reading of plain text/`;`).
+  `publisher`, `director` and `language` stay single-valued. The UI suggests values already used,
+  filtered by type, and accepts a new value. Lists only where repetition is real.
+- **D38 — Book state and consumption rule.** `reading_status` (`nao_lido`, `lendo`, `lido`) with
+  default `lido`; old databases get the column and a `lido` backfill. The cover reflects the state
+  (grayscale, reduced saturation, full colour) in the card and in the detail. Only `lido` counts as
+  consumed: Home and Statistics use `onlyConsumed`. "Lendo" and "não lido" remain visible in the Books
+  grid.
+- **D39 — Notes in their own block.** Cover and information stay side by side in a `.main` wrapper;
+  `notes` occupies a full-width block below that row, with `--surface` and a 2px border, as in the
+  design.
+- **D40 — Cover through a fixed host.** `media:///file` was normalised by Chromium to host = file name,
+  returning 404. The URL becomes `media://vault/<file>`; the handler requires `hostname === 'vault'`,
+  confines the path to `<vault>/imagens/` and revalidates with `realpath` so as not to follow symlinks
+  outwards. The scheme is registered with `standard`, `secure`, `supportFetchAPI` and `stream`;
+  `corsEnabled` was not needed, because the renderer uses `<img>` and not `fetch`.
 
-- `.deb` saiu do escopo de empacotamento (o alvo é AppImage); `npm run make` passa a ser alias de `npm run package`.
-- O boot passa a propagar erro de cofre somente leitura via `vault:current` (AC-4).
-- CSP adicionada em `apps/web/src/index.html`.
+**Resulting adjustments**
 
-## Rodada 11 — cofre salvo ausente (2026-11-10)
+- `.deb` left the packaging scope (the target is AppImage); `npm run make` becomes an alias of
+  `npm run package`.
+- Boot now propagates the read-only vault error through `vault:current` (AC-4).
+- CSP added in `apps/web/src/index.html`.
 
-**Contexto**
+## Round 11 — saved vault missing (2026-11-10)
 
-O AppImage abria na Home mesmo depois de a pasta do cofre ser apagada. No boot, `isUsableVault` chamava `ensureVault`, que recriava a pasta e um `consumed.db` vazio; com isso o caminho salvo voltava a parecer válido e a tela de boas-vindas nunca aparecia.
+**Context**
 
-**Decisão**
+The AppImage opened on Home even after the vault folder was deleted. At boot, `isUsableVault` called
+`ensureVault`, which recreated the folder and an empty `consumed.db`; the saved path then looked valid
+again and the welcome screen never appeared.
 
-- **D41 — O boot não cria cofre.** `isUsableVault` deixou de ter efeito colateral. O boot exige uma pasta existente com `consumed.db` (`vaultExists`) e, se a validação falhar, mantém o `vault.json`, não recria nada e devolve erro por `vault:current`, levando à tela de boas-vindas com a mensagem "A pasta do cofre salva não existe mais". A criação continua apenas na escolha explícita da pasta (`vault:choose`) e no override `CONSUMED_VAULT_DIR`.
+**Decision**
 
-## Rodada 12 — versão, migrações e anos a.C. (2026-11-11)
+- **D41 — Boot does not create a vault.** `isUsableVault` no longer has a side effect. Boot requires an
+  existing folder with `consumed.db` (`vaultExists`) and, if the validation fails, keeps `vault.json`,
+  recreates nothing and returns an error through `vault:current`, leading to the welcome screen with
+  the message "A pasta do cofre salva não existe mais". Creation remains only on the explicit folder
+  choice (`vault:choose`) and on the `CONSUMED_VAULT_DIR` override.
 
-**Contexto**
+## Round 12 — version, migrations and BC years (2026-11-11)
 
-O uso real do app revelou três necessidades: registrar obras publicadas antes de Cristo (o campo `year` só aceitava inteiro positivo), evoluir o schema SQLite sem risco de perda de dados e avisar quando um cofre é aberto por uma versão diferente do aplicativo. Na mesma rodada, a nota do detalhe ganhou cores por faixa e a scrollbar foi ajustada ao tema escuro.
+**Context**
 
-**Decisões**
+Real use of the app revealed three needs: recording works published before Christ (the `year` field
+only accepted a positive integer), evolving the SQLite schema without risk of data loss, and warning
+when a vault is opened by a different version of the application. In the same round, the detail rating
+gained colour by band and the scrollbar was adjusted to the dark theme.
 
-- **D42 — Ano a.C. como inteiro negativo.** `year` aceita qualquer inteiro diferente de zero; `-44` representa 44 a.C. e `0` é inválido. A UI formata o valor como `44 a.C.` no card e no detalhe e mostra a dica `-44 = 44 a.C.` no formulário. O sinal negativo preserva a ordenação numérica e evita um campo adicional (como `year_era`), mantendo o modelo e as consultas atuais.
-- **D43 — Nota colorida por faixa.** O bloco da nota classifica `0–2` como vermelho, `3–5` laranja, `6–8` amarelo (texto escuro) e `9–10` verde. Sem nota, o bloco usa `--surface` e `--text-muted`. A cor é derivada apenas de `rating`, sem novo dado persistido.
-- **D44 — Versão do app no cofre.** O arquivo `<cofre>/.consumed-meta.json` guarda `last_app_version` e `last_opened_at`. A comparação é semver (numérica, com pré-lançamento), não lexicográfica. O boot grava a versão atual e devolve `appVersion`, `previousAppVersion` e `versionChange`; a UI mostra um banner dispensável recomendando backup no upgrade e atualização no downgrade. A gravação também ocorre após criar, editar, excluir e importar imagem, para refletir a última versão que tocou o cofre.
-- **D45 — Migrações versionadas com backup.** O schema usa `PRAGMA user_version` e uma lista append-only em `apps/desktop/src/db/migrations.ts`. Antes de migrar, o app faz checkpoint do WAL e copia o banco para `<cofre>/backups/`, mantendo os 3 arquivos mais recentes. As migrações rodam em transação, seguidas de `quick_check`; um `user_version` maior que o suportado lança `SchemaTooNewError` e impede a abertura. A migração 1 adiciona `reading_status` e faz backfill `lido` apenas quando a coluna não existe, o que a torna idempotente para cofres antigos sem versionamento.
+**Decisions**
 
-**Ajustes decorrentes**
+- **D42 — BC year as a negative integer.** `year` accepts any integer other than zero; `-44`
+  represents 44 BC and `0` is invalid. The UI formats the value as `44 a.C.` in the card and in the
+  detail and shows the hint `-44 = 44 a.C.` in the form. The negative sign preserves numeric ordering
+  and avoids an extra field (such as `year_era`), keeping the current model and queries.
+- **D43 — Rating coloured by band.** The rating block classifies `0–2` as red, `3–5` orange, `6–8`
+  yellow (dark text) and `9–10` green. With no rating, the block uses `--surface` and `--text-muted`.
+  The colour is derived only from `rating`, with no new persisted data.
+- **D44 — App version in the vault.** The file `<vault>/.consumed-meta.json` stores `last_app_version`
+  and `last_opened_at`. The comparison is semver (numeric, with pre-release), not lexicographic. Boot
+  writes the current version and returns `appVersion`, `previousAppVersion` and `versionChange`; the UI
+  shows a dismissible banner recommending a backup on upgrade and an update on downgrade. The write
+  also happens after creating, editing, deleting and importing an image, to reflect the last version
+  that touched the vault.
+- **D45 — Versioned migrations with backup.** The schema uses `PRAGMA user_version` and an append-only
+  list in `apps/desktop/src/db/migrations.ts`. Before migrating, the app checkpoints the WAL and copies
+  the database to `<vault>/backups/`, keeping the 3 most recent files. The migrations run in a
+  transaction, followed by `quick_check`; a `user_version` higher than supported throws
+  `SchemaTooNewError` and blocks opening. Migration 1 adds `reading_status` and backfills `lido` only
+  when the column does not exist, which makes it idempotent for old vaults without versioning.
 
-- O token `--rating` foi substituído pelas variáveis de faixa (`--rating-low`, `--rating-medium`, `--rating-high`, `--rating-top`) e `--scrollbar-thumb`; a scrollbar usa track transparente e thumb de 6px.
-- O ano saiu do `h1` do detalhe e passou a ser uma linha de metadados.
-- A versão do app foi elevada para `0.1.0` em `package.json`, `apps/desktop/package.json` e lockfile.
-- A suíte passou a cobrir anos negativos no contrato, na formatação, no formulário, no card, no detalhe e no E2E, além de upgrade/downgrade, backup e bloqueio de schema futuro.
+**Resulting adjustments**
 
-**Verificação**
+- The `--rating` token was replaced by the band variables (`--rating-low`, `--rating-medium`,
+  `--rating-high`, `--rating-top`) and `--scrollbar-thumb`; the scrollbar uses a transparent track and a
+  6px thumb.
+- The year left the detail `h1` and became a metadata line.
+- The app version was raised to `0.1.0` in `package.json`, `apps/desktop/package.json` and the
+  lockfile.
+- The suite now covers negative years in the contract, in formatting, in the form, in the card, in the
+  detail and in E2E, plus upgrade/downgrade, backup and future-schema blocking.
 
-- `npm run build`, `npm test` (205 testes), `npm run lint`, `npm run format:check` e `npm run e2e` (5 testes) verdes.
-- Pendente: validação manual do AppImage `0.1.0` após `npm run package`.
+**Verification**
 
-## Rodada 13 — idioma, ações do detalhe, imagens de perfil e README (2026-11-11)
+- `npm run build`, `npm test` (205 tests), `npm run lint`, `npm run format:check` and `npm run e2e` (5
+  tests) green.
+- Pending: manual validation of the `0.1.0` AppImage after `npm run package`.
 
-**Contexto**
+## Round 13 — language, detail actions, profile images and README (2026-11-11)
 
-Quatro ajustes pedidos após o uso real: resíduo de inglês na interface, botões do detalhe que interrompem a leitura, banner e foto de perfil decorativos sem upload e README apenas em português. Antes de perguntar, o código foi verificado.
+**Context**
 
-**Inventário verificado no código**
+Four adjustments requested after real use: residual English in the interface, detail buttons that
+interrupt the reading, decorative banner and profile photo without upload, and a README only in
+Portuguese. Before asking, the code was verified.
 
-- `apps/web/src/app/app.html`: navbar com `HOME`, `FILMS`, `BOOKS`, `STATISTICS`; `.profile` com banner de 250px e círculo de 120px marcados como `aria-hidden` e sem persistência. O restante das telas já está em pt-BR.
-- `apps/web/src/app/app.spec.ts`: dois testes fixam os rótulos em inglês da navbar.
-- `apps/web/src/app/pages/detail/detail.html`: `.actions` (`Voltar`, `Editar`, `Excluir`) dentro de `.info`, logo após a nota, antes do bloco `.notes` (AC-33/D39).
-- `apps/desktop/src/main.ts`: `items:importImage` copia arquivos suportados para `<cofre>/imagens/` com nome UUID; `media://vault/` já confina a leitura a `<cofre>/imagens/` e rejeita symlink para fora.
-- `apps/desktop/src/db/migrations.ts`: lista append-only com `PRAGMA user_version`, backup antes de migrar e `quick_check`; `LATEST_SCHEMA_VERSION` é derivado da lista.
-- `apps/web/src/index.html`: `lang="pt-BR"` já correto.
-- `docs/design/UI.md`: descreve o banner como decorativo e a navbar em inglês — precisa ser atualizado na implementação.
+**Inventory verified in the code**
 
-**Perguntas**
+- `apps/web/src/app/app.html`: navbar with `HOME`, `FILMS`, `BOOKS`, `STATISTICS`; `.profile` with a
+  250px banner and a 120px circle marked as `aria-hidden` and without persistence. The rest of the
+  screens is already in pt-BR.
+- `apps/web/src/app/app.spec.ts`: two tests pin the English navbar labels.
+- `apps/web/src/app/pages/detail/detail.html`: `.actions` (`Voltar`, `Editar`, `Excluir`) inside
+  `.info`, right after the rating, before the `.notes` block (AC-33/D39).
+- `apps/desktop/src/main.ts`: `items:importImage` copies supported files to `<vault>/imagens/` with a
+  UUID name; `media://vault/` already confines reading to `<vault>/imagens/` and rejects symlinks
+  pointing outwards.
+- `apps/desktop/src/db/migrations.ts`: append-only list with `PRAGMA user_version`, backup before
+  migrating and `quick_check`; `LATEST_SCHEMA_VERSION` is derived from the list.
+- `apps/web/src/index.html`: `lang="pt-BR"` already correct.
+- `docs/design/UI.md`: describes the banner as decorative and the navbar in English — it has to be
+  updated in the implementation.
 
-1. Q: Até onde vai o "tudo em pt-BR" — navbar + varredura completa, só a navbar, ou caixa mista?
-   A: **Navbar + varredura completa.** Traduzir para `INÍCIO / FILMES / LIVROS / ESTATÍSTICAS` e revisar todas as strings visíveis, mantendo maiúsculas onde o design exige. Atualização do teste da navbar é intencional.
-2. Q: Quais botões do detalhe descem para abaixo das observações?
-   A: **Voltar, Editar e Excluir juntos.** A linha inteira desce; sem observações, aparece logo após a linha capa+informações.
-3. Q: Onde guardar banner e foto de perfil — cofre + tabela de configuração, cofre com nomes fixos, ou `userData`?
-   A: **No cofre + tabela de configuração.** Arquivos em `<cofre>/imagens/`, caminhos numa nova tabela `setting` criada pela migração 2.
-4. Q: Como trocar e remover as imagens?
-   A: **Clique abre o seletor + remover na sobreposição por hover/foco.** Sem recorte; exibição com `object-fit: cover`.
-5. Q: Formatos e limite de tamanho?
-   A: **Mesmos da capa (png, jpg, jpeg, webp, gif), limite de 10 MB.**
-6. Q: Qual README é o principal?
-   A: **`README.md` pt-BR + `README.en.md`**, com links `Português | English` no topo dos dois.
+**Questions**
 
-**Decisões**
+1. Q: How far does "everything in pt-BR" go — navbar + full sweep, navbar only, or a mixed box?
+   A: **Navbar + full sweep.** Translate to `INÍCIO / FILMES / LIVROS / ESTATÍSTICAS` and review every
+   visible string, keeping uppercase where the design requires it. Updating the navbar test is
+   intentional.
+2. Q: Which detail buttons move below the notes?
+   A: **Voltar, Editar and Excluir together.** The whole line moves; with no notes, it appears right
+   after the cover+information row.
+3. Q: Where to store the banner and profile photo — vault + settings table, vault with fixed names, or
+   `userData`?
+   A: **In the vault + settings table.** Files in `<vault>/imagens/`, paths in a new `setting` table
+   created by migration 2.
+4. Q: How to replace and remove the images?
+   A: **Click opens the picker + remove on the hover/focus overlay.** No cropping; display with
+   `object-fit: cover`.
+5. Q: Formats and size limit?
+   A: **The same as the cover (png, jpg, jpeg, webp, gif), 10 MB limit.**
+6. Q: Which README is the main one?
+   A: **`README.md` in pt-BR + `README.en.md`**, with `Português | English` links at the top of both.
 
-- **D46 — Navbar e todos os textos visíveis em pt-BR.** Rótulos `INÍCIO`, `FILMES`, `LIVROS`, `ESTATÍSTICAS`, mantendo maiúsculas (design) e rotas em inglês (`/home`, `/films`, `/books`, `/statistics`). Rationale: a navegação era o último resíduo em inglês; o idioma do produto já era pt-BR desde D10.
-- **D47 — Ações do detalhe abaixo das observações, incluindo `Voltar`.** A linha `.actions` passa para depois do bloco `.notes`. Rationale: os metadados e a nota formam um bloco de leitura; botões no meio dele interrompem a leitura e criam duas linhas de ação.
-- **D48 — Banner e foto no cofre, com caminhos na tabela `setting` (migração 2).** Arquivos em `<cofre>/imagens/`; chaves `profile_banner_image` e `profile_avatar_image` com caminho relativo; leitura por `media://vault/`. Rationale: preserva o cofre autossuficiente (D26), entra no backup por cópia e reaproveita o confinamento de caminho já existente (D40). Alternativas descartadas: nomes fixos em `<cofre>/perfil/` (rígido para futuras configurações) e `userData` (não viaja no backup nem na troca de máquina).
-- **D49 — Clique na área abre o seletor; remover acessível na sobreposição; mesmos formatos da capa e limite de 10 MB; sem recorte.** Rationale: menos ruído visual que botões fixos e acessível por teclado; o limite evita inflar cofre e backup. Recorte manual fica adiado.
-- **D50 — README em pt-BR como entrada e em inglês como versão secundária.** `README.md` em pt-BR e `README.en.md` em inglês, com links cruzados e os mesmos tópicos. Rationale: usuário e produto são pt-BR; o inglês atende quem chega pelo GitHub.
+**Decisions**
 
-**Ajustes decorrentes**
+- **D46 — Navbar and every visible text in pt-BR.** Labels `INÍCIO`, `FILMES`, `LIVROS`,
+  `ESTATÍSTICAS`, keeping uppercase (design) and English routes (`/home`, `/films`, `/books`,
+  `/statistics`). Rationale: navigation was the last English residue; the product language was already
+  pt-BR since D10.
+- **D47 — Detail actions below the notes, including `Voltar`.** The `.actions` line moves to after the
+  `.notes` block. Rationale: metadata and rating form a reading block; buttons in the middle of it
+  interrupt the reading and create two action lines.
+- **D48 — Banner and photo in the vault, with paths in the `setting` table (migration 2).** Files in
+  `<vault>/imagens/`; keys `profile_banner_image` and `profile_avatar_image` with a relative path;
+  reading through `media://vault/`. Rationale: preserves the self-contained vault (D26), enters the
+  backup by copy and reuses the existing path confinement (D40). Discarded alternatives: fixed names in
+  `<vault>/perfil/` (rigid for future settings) and `userData` (does not travel in the backup nor in a
+  machine change).
+- **D49 — Clicking the area opens the picker; remove reachable on the overlay; same formats as the
+  cover and a 10 MB limit; no cropping.** Rationale: less visual noise than fixed buttons and
+  keyboard-accessible; the limit avoids inflating the vault and the backup. Manual cropping stays
+  deferred.
+- **D50 — README in pt-BR as the entry point and in English as the secondary version.** `README.md` in
+  pt-BR and `README.en.md` in English, with cross links and the same topics. Rationale: user and
+  product are pt-BR; English serves those who arrive through GitHub.
 
-- A migração 2 entra na lista append-only de migrações; cofres existentes passam por backup automático antes (D45). Cofres novos já nascem com `user_version = 2`.
-- A API exposta pelo preload ganha o namespace `profile` (`get`, `importImage(kind)`, `remove(kind)`), com `kind` restrito a `banner` e `avatar`; validação de formato e tamanho no processo main.
-- Ao substituir ou remover, o arquivo anterior é apagado do cofre, como já ocorre com capas de itens.
-- `docs/design/UI.md` deixa de descrever o banner como decorativo e a navbar em inglês.
-- O E2E passa a verificar a navbar em pt-BR; o teste de ordem no detalhe verifica `.notes` antes de `.actions`.
-- `app.spec.ts` é atualizado por mudança intencional de comportamento, não para "fazer passar" teste legado.
+**Resulting adjustments**
 
-**Adiado**
+- Migration 2 enters the append-only migration list; existing vaults go through an automatic backup
+  first (D45). New vaults are born with `user_version = 2`.
+- The API exposed by the preload gains the `profile` namespace (`get`, `importImage(kind)`,
+  `remove(kind)`), with `kind` restricted to `banner` and `avatar`; format and size validation in the
+  main process.
+- When replacing or removing, the previous file is deleted from the vault, as already happens with item
+  covers.
+- `docs/design/UI.md` no longer describes the banner as decorative nor the navbar in English.
+- The E2E now verifies the navbar in pt-BR; the order test in the detail verifies `.notes` before
+  `.actions`.
+- `app.spec.ts` is updated due to an intentional behaviour change, not to "make a legacy test pass".
 
-- Recorte/reenquadramento manual de banner e foto — MVP usa `object-fit: cover`.
-- Múltiplos perfis ou usuários — fora de escopo (D3).
+**Deferred**
 
-**Assunções**
+- Manual crop/reframe of banner and photo — the MVP uses `object-fit: cover`.
+- Multiple profiles or users — out of scope (D3).
 
-- Banner e foto pertencem ao cofre, não a itens: trocar de cofre troca as imagens. Validar na implementação e nos testes de troca de cofre.
+**Assumptions**
 
-## Rodada 14 — otimização de imagens (redimensionamento e WebP) (2026-11-11)
+- Banner and photo belong to the vault, not to items: changing vaults changes the images. Validate in
+  the implementation and in the vault-switching tests.
 
-**Contexto**
+## Round 14 — image optimisation (resizing and WebP) (2026-11-11)
 
-Depois de fechar a Rodada 13, o usuário levantou o acúmulo de imagens no cofre: o import copia o
-arquivo byte a byte, então um pôster 4K de 6 MB é guardado inteiro para ser exibido a 350×518.
-Proposta do usuário: redimensionar todas as imagens recebidas para um tamanho padrão e converter
-automaticamente para WebP. Antes de responder, o caminho das imagens foi verificado no código.
+**Context**
 
-**Inventário verificado no código**
+After closing Round 13, the user raised the accumulation of images in the vault: the import copies the
+file byte by byte, so a 6 MB 4K poster is stored whole to be displayed at 350×518. User proposal:
+resize every incoming image to a standard size and convert it automatically to WebP. Before answering,
+the image path was verified in the code.
 
-- `apps/desktop/src/main.ts`, `items:importImage`: valida a extensão e copia com
-  `${randomUUID()}${extname(source)}` — nenhuma transformação, o tamanho original é preservado.
-- `apps/desktop/src/profile-images.ts`: mesmo comportamento para banner e avatar, com validação de
-  formato e limite de 10 MB.
-- `apps/desktop/src/main.ts`, `handleMediaRequest`: `MEDIA_MIME_TYPES` já mapeia `.webp` para
-  `image/webp`, servindo por `media://vault/`; nada precisa mudar para servir WebP.
-- `apps/web/src/app/pages/detail/detail.scss`: capa exibida em 350×518; `apps/web/src/app/app.scss`:
-  banner de 250 px de altura em coluna de 1140 px e avatar de 120×120.
-- `apps/web/src/app/core/format.ts`: `mediaUrl` remove o prefixo `imagens/` e é agnóstico de
-  extensão, então trocar a extensão de saída não afeta o renderer.
-- `apps/desktop/package.json`: dependências de runtime são `@consumed/contract` e `better-sqlite3`;
-  `build.asarUnpack` já libera `**/node_modules/better-sqlite3/**`.
-- npm (consultado em nov/2026): `sharp` 0.35.5 (N-API, Node ≥20.9, binários `@img/sharp-linux-*`),
-  `@napi-rs/image` 1.16.0, `jimp` 1.6.1 — o `jimp` 1.x não tem plugin de saída WebP.
+**Inventory verified in the code**
 
-**Perguntas**
+- `apps/desktop/src/main.ts`, `items:importImage`: validates the extension and copies with
+  `${randomUUID()}${extname(source)}` — no transformation, the original size is preserved.
+- `apps/desktop/src/profile-images.ts`: same behaviour for banner and avatar, with format validation
+  and a 10 MB limit.
+- `apps/desktop/src/main.ts`, `handleMediaRequest`: `MEDIA_MIME_TYPES` already maps `.webp` to
+  `image/webp`, serving through `media://vault/`; nothing needs to change to serve WebP.
+- `apps/web/src/app/pages/detail/detail.scss`: cover displayed at 350×518;
+  `apps/web/src/app/app.scss`: banner 250 px tall in a 1140 px column and a 120×120 avatar.
+- `apps/web/src/app/core/format.ts`: `mediaUrl` strips the `imagens/` prefix and is extension-agnostic,
+  so changing the output extension does not affect the renderer.
+- `apps/desktop/package.json`: runtime dependencies are `@consumed/contract` and `better-sqlite3`;
+  `build.asarUnpack` already unpacks `**/node_modules/better-sqlite3/**`.
+- npm (queried in Nov/2026): `sharp` 0.35.5 (N-API, Node ≥20.9, `@img/sharp-linux-*` binaries),
+  `@napi-rs/image` 1.16.0, `jimp` 1.6.1 — `jimp` 1.x has no WebP output plugin.
 
-1. Q: A otimização vale para quais imagens?
-   A: **Perfil e capas.** As três passam pelo mesmo pipeline; capas são o maior ofensor.
-2. Q: Como converter para WebP?
-   A: **`sharp` 0.35.5.** Dependência nativa com binário pré-compilado e decode dos cinco formatos
-   aceitos.
-3. Q: O que fazer com as imagens já gravadas?
-   A: **Não mexer agora.** Só novas importações são otimizadas.
+**Questions**
 
-**Decisões**
+1. Q: Which images does the optimisation apply to?
+   A: **Profile and covers.** All three go through the same pipeline; covers are the biggest offender.
+2. Q: How to convert to WebP?
+   A: **`sharp` 0.35.5.** A native dependency with a prebuilt binary and decode of the five accepted
+   formats.
+3. Q: What to do with the images already stored?
+   A: **Do not touch them now.** Only new imports are optimised.
 
-- **D51 — Otimizar perfil e capas com um pipeline único.** Rationale: a capa é o maior ofensor
-  (pôster 4K guardado para exibir 350×518) e os dois pontos de escrita em `<cofre>/imagens/` já são
-  únicos, então ampliar o escopo custa pouco. Alternativa descartada: limitar a otimização ao
-  perfil, que deixaria o volume principal sem tratamento.
-- **D52 — Caixa máxima de 2× o tamanho exibido (capa 700×1036, banner 2280×500, foto 240×240), sem
-  ampliar, sem recortar, preservando a proporção.** Rationale: 2× mantém nitidez em tela retina;
-  "caber dentro" evita recorte automático e mantém a coerência com D49 (sem recorte); os números
-  derivam da UI já aprovada, não de um padrão inventado.
-- **D53 — Saída sempre WebP (qualidade 80), orientação EXIF aplicada e demais metadados
-  descartados; GIF vira primeiro quadro.** Rationale: WebP reduz de 30% a 50% sobre JPEG/PNG no
-  mesmo tamanho; descartar metadados encolhe o arquivo e evita carregar GPS para dentro do cofre.
-  Perder animação é aceitável para capa e perfil. Alternativa descartada: manter a extensão
-  original e só redimensionar, que preservaria animação de GIF mas deixaria o cofre maior.
-- **D54 — `sharp` 0.35.5 como dependência de runtime do desktop, com binário nativo fora do
-  `asar`.** Rationale: N-API é estável entre versões do Electron, existe binário pré-compilado para
-  linux-x64/arm64 e o decode cobre PNG, JPEG, WebP e GIF. Alternativas descartadas: `jimp` 1.x não
-  escreve WebP; canvas em janela oculta não exige dependência, mas cria janela, IPC extra e mais
-  código próprio; `@napi-rs/image` é menos maduro em GIF e EXIF.
-- **D55 — Imagens já gravadas não são migradas nesta rodada.** Rationale: reencodar na abertura é
-  operação destrutiva sobre dados do usuário, com ganho apenas retroativo e risco de falha parcial.
-  Novas importações já nascem otimizadas; reotimização pode virar comando explícito depois.
+**Decisions**
 
-**Ajustes decorrentes**
+- **D51 — Optimise profile and covers with a single pipeline.** Rationale: the cover is the biggest
+  offender (a 4K poster stored to display 350×518) and both write points in `<vault>/imagens/` are
+  already unique, so widening the scope costs little. Discarded alternative: limiting the optimisation
+  to the profile, which would leave the main volume untreated.
+- **D52 — Maximum box of 2× the displayed size (cover 700×1036, banner 2280×500, photo 240×240),
+  without upscaling, without cropping, preserving the aspect ratio.** Rationale: 2× keeps sharpness on
+  retina screens; "fit inside" avoids automatic cropping and keeps coherence with D49 (no cropping);
+  the numbers derive from the already approved UI, not from an invented standard.
+- **D53 — Output always WebP (quality 80), EXIF orientation applied and other metadata discarded; GIF
+  becomes the first frame.** Rationale: WebP is 30% to 50% smaller than JPEG/PNG at the same size;
+  discarding metadata shrinks the file and avoids carrying GPS into the vault. Losing animation is
+  acceptable for cover and profile. Discarded alternative: keeping the original extension and only
+  resizing, which would preserve GIF animation but leave the vault larger.
+- **D54 — `sharp` 0.35.5 as a runtime dependency of the desktop app, with the native binary outside
+  the `asar`.** Rationale: N-API is stable across Electron versions, a prebuilt binary exists for
+  linux-x64/arm64 and the decode covers PNG, JPEG, WebP and GIF. Discarded alternatives: `jimp` 1.x
+  does not write WebP; a canvas in a hidden window needs no dependency, but creates a window, extra IPC
+  and more custom code; `@napi-rs/image` is less mature on GIF and EXIF.
+- **D55 — Images already stored are not migrated in this round.** Rationale: re-encoding on open is a
+  destructive operation on user data, with only retrospective gain and risk of partial failure. New
+  imports are born optimised; re-optimisation can become an explicit command later.
 
-- O guarda de 10 MB e a lista de formatos de entrada continuam iguais: a conversão acontece depois
-  da validação e antes da gravação (D49 permanece válido para o que entra).
-- A gravação passa a ser sempre `.webp`; `MEDIA_MIME_TYPES` já cobre a extensão, `mediaUrl` é
-  agnóstico e `setting` guarda o caminho relativo como antes.
-- Conversão ocorre em memória/arquivo temporário antes de gravar: se a decodificação falhar, nada
-  entra em `<cofre>/imagens/` e nenhuma chave é gravada.
-- `apps/desktop/package.json` ganha `sharp` em `dependencies` e entra em `asarUnpack` ao lado do
-  `better-sqlite3`; `npm run package` precisa ser revalidado (novo AC-59).
-- `README.md` e `README.en.md` passam a dizer que as imagens são otimizadas e gravadas em WebP, com
-  as caixas máximas; `docs/design/UI.md` não muda nestes números.
-- Testes novos precisam ler as dimensões do arquivo gerado, não só a existência dele.
+**Resulting adjustments**
 
-**Adiado**
+- The 10 MB guard and the input format list stay the same: the conversion happens after validation and
+  before writing (D49 remains valid for what enters).
+- Writing becomes always `.webp`; `MEDIA_MIME_TYPES` already covers the extension, `mediaUrl` is
+  agnostic and `setting` stores the relative path as before.
+- Conversion happens in memory/a temporary file before writing: if decoding fails, nothing enters
+  `<vault>/imagens/` and no key is written.
+- `apps/desktop/package.json` gains `sharp` in `dependencies` and it enters `asarUnpack` alongside
+  `better-sqlite3`; `npm run package` needs to be revalidated (new AC-59).
+- `README.md` and `README.en.md` now say that images are optimised and stored as WebP, with the maximum
+  boxes; `docs/design/UI.md` does not change in these numbers.
+- New tests need to read the dimensions of the generated file, not only its existence.
 
-- Reencodar imagens já existentes no cofre — D55; fica como comando explícito futuro.
-- Recorte manual de imagem — continua adiado desde a Rodada 13.
-- Formatos além de PNG/JPEG/WebP/GIF na entrada (HEIC, AVIF) — não pedido; `sharp` tornaria barato,
-  mas amplia a promessa sem demanda.
+**Deferred**
 
-**Assunções**
+- Re-encoding images already in the vault — D55; it stays as a future explicit command.
+- Manual image cropping — still deferred since Round 13.
+- Formats beyond PNG/JPEG/WebP/GIF on input (HEIC, AVIF) — not requested; `sharp` would make it cheap,
+  but it widens the promise without demand.
 
-- `sharp` distribui binário pré-compilado para o alvo publicado (linux-x64 no AppImage) e não exige
-  `electron-rebuild`, por ser N-API; validar com `npm run package` e um teste manual no app
-  instalado.
-- A perda de animação em GIF não afeta nenhum caso de uso atual (capas e perfil são estáticos).
+**Assumptions**
 
+- `sharp` distributes a prebuilt binary for the published target (linux-x64 in the AppImage) and does
+  not require `electron-rebuild`, being N-API; validate with `npm run package` and a manual test in the
+  installed app.
+- The loss of animation in GIF does not affect any current use case (covers and profile are static).
+
+---
+
+## Round 15 — Compliance with the `.ai-instructions` pack (v2.0.0)
+
+**Date:** 2026-12-01
+
+The user replaced `.ia-instructions/` (old name, referenced in Rounds 0–14) with the
+`.ai-instructions/` v2.0.0 pack and asked for a full sweep of the repository so that every rule is
+met. Files prefixed with `old_` are the old material: the content must be reused and the file deleted
+at the end of the process.
+
+**Scope of this round:** the pack rules that are not yet reflected in the repository. It is not a
+product review; no product requirement changes.
+
+### Verified inventory (before any question)
+
+| Pack document | Requirement | State found |
+| --- | --- | --- |
+| `core/licensing.md` | `LICENSE` at the root, a literal copy of `core/LICENSE.md`; License section in the README and in both `human_guide`; SPDX in the manifest | **Missing.** There is no `LICENSE`; no `package.json` declares a license |
+| `core/documentation.md` | One `README.md` at the root, in English, switcher on line 1; `docs/human_guide/{en,pt-BR}/` mirrored; `docs/design/DESIGN.md` with `## Figma` + `## Decisions`; `docs/spec` in English | `old_README.md` (pt-BR) + `old_README.en.md`; no `human_guide`; `docs/design/UI.md` (pt-BR, without a decisions section); `docs/spec` in pt-BR |
+| `core/environment.md` | `.env` in `.gitignore`; `.env.example` in sync with the keys read | `.gitignore` without `.env`/`.env.*`; no `.env.example`; the code reads `CONSUMED_VAULT_DIR` and `CONSUMED_RENDERER_DIR` |
+| `core/ci-cd.md` | `ci.yml` (PR + push on `main`) and `release.yml` (`v*` tags); gate with lint, format check, type check, tests with coverage and build | `.github/workflows/` **empty**; no pipeline |
+| `core/design.md` | Early return, mandatory DI, `ComplexType` instead of primitives | Code mostly compliant on early return; `main.ts` uses global mutable state (`currentVaultPath`, `currentRepository`); no TypeScript language module installed (`Installed modules: none`) |
+| `core/written-tests.md` | Triple coverage, ≥80% on new code, local suite | Already compliant: 80% thresholds on `statements`, `branches`, `functions` and `lines` in both `vitest.config.mts` |
+| `core/commits-and-branches.md` | Conventional Commits in English, branch per type | Already compliant; no change needed |
+| `core/change-control.md` | Explicit approval to edit an existing test and to change the contract | This round changes no existing test |
+
+**Additional findings outside the pack documents**
+
+- `apps/web/README.md` is the Angular CLI boilerplate README and documents commands the project does
+  not have (`ng serve`, `ng e2e`). It contradicts `core/documentation.md` ("document the command that
+  exists").
+- `docs/spec/SPEC.md` §9 and the text of Rounds 0–14 cite `.ia-instructions/`, the retired name.
+- `docs/design/UI.md` keeps the Figma link in running text, outside the required table format (`Name`,
+  `Link`, `Scope`, `Status`).
+- The root `package.json` and the three workspaces do not declare `license`.
+
+### Questions
+
+1. Q: The rule requires a single README at the root, in English, starting with the switcher. That
+   replaces D50/R15/AC-50 (today `README.md` in pt-BR as the entry point + `README.en.md`). Do you
+   approve the contract change?
+   A: **Approved** — `README.md` in English with the switcher; the full content migrates to
+   `docs/human_guide/{en,pt-BR}/`; `old_README.md` and `old_README.en.md` deleted at the end.
+2. Q: The language policy requires `docs/spec` in English. Translate `SPEC.md` and `Kickoff.md`?
+   A: **Translate both**, keeping D-IDs, AC-IDs and the history intact.
+3. Q: The pack defines AGPL-3.0-or-later as the default license. Add `LICENSE` and the `license` field
+   in the manifests?
+   A: **Approved** — `LICENSE` at the root (literal copy of the template), `"license":
+   "AGPL-3.0-or-later"` in the root manifest and in the three workspaces, License section in the README
+   and in both `human_guide`.
+4. Q: There is no workflow at all. Create `ci.yml` + `release.yml`? The job names become required checks
+   in the branch protection.
+   A: **Approved** — jobs `Lint`, `Format`, `Type check`, `Test`, `Build` and `E2E` in `ci.yml`;
+   `release.yml` with tag validation against the manifest and AppImage publication.
+5. Q: The `ComplexType` and DI rules require a TypeScript language module that is not installed. The
+   code violates DI in `main.ts`. How to handle it?
+   A: **Document the deviations in `DESIGN.md`** as `D-xx` decisions, without refactoring code and
+   without touching an existing test.
+
+### Decisions
+
+- **D56 — D50 is superseded: a single `README.md` at the root, in English, with the switcher on line 1;
+  the full content lives in `docs/human_guide/{en,pt-BR}/`.** Rationale: the pack makes the root
+  monolingual in English and localisation the guide's responsibility; keeping two READMEs at the root
+  violates the rule and creates two sources of truth. Discarded alternative: keeping `README.md` in
+  pt-BR + `README.en.md` and recording the violation, which would perpetuate the divergence between the
+  two copies.
+- **D57 — `docs/spec` is now written in English.** Rationale: `core/documentation.md` lists `docs/spec`
+  among the developer-facing documents, which are in English; `pt-BR` is restricted to the `pt-BR` side
+  of `human_guide`. `SPEC.md` and `Kickoff.md` are translated preserving D-IDs, AC-IDs and the history
+  of Rounds 0–15. Discarded alternative: translating only `SPEC.md`, which would leave the log in
+  another language and break cross reading.
+- **D58 — `docs/design/UI.md` is absorbed by `docs/design/DESIGN.md`.** The file now has exactly two
+  top-level sections, `## Figma` (table `Name`, `Link`, `Scope`, `Status` with the project link) and
+  `## Decisions` (`D-01`…), and the visual reference (tokens, grid, screens, form) becomes a subsection
+  of `## Figma`. Rationale: the pack requires `DESIGN.md` as the single design log and forbids another
+  subdirectory in `docs/` without an explicit request; `UI.md` ceases to exist. Discarded alternative:
+  keeping `UI.md` next to `DESIGN.md`, which would duplicate the visual source of truth.
+- **D59 — Project license: AGPL-3.0-or-later.** `LICENSE` at the root is a byte-for-byte copy of
+  `.ai-instructions/core/LICENSE.md`; the `license` field is declared in the root `package.json` and in
+  the three workspaces; the License section appears in the English README and in both `human_guide`,
+  with the link to `LICENSE` unchanged. Rationale: it is the pack's default license and the project is
+  personal and distributed as a binary; declaring it in the manifest avoids divergence between file and
+  metadata. Discarded alternative: staying without a license, which leaves the AppImage without terms
+  of use.
+- **D60 — Pipeline: `ci.yml` and `release.yml`.** `ci.yml` runs on `pull_request` and on `push` to
+  `main`, with `permissions: contents: read`, `concurrency` with `cancel-in-progress: true`,
+  `timeout-minutes` per job, `npm ci` with a frozen lockfile and, in this order, `Lint`, `Format`,
+  `Type check`, `Test` (with coverage), `Build` and `E2E` (Electron under `xvfb-run`). `release.yml`
+  runs only on `v*` tags, validates the tag against the root `package.json` version, receives
+  `contents: write` only in the publish job and uploads the AppImage with `if-no-files-found: error`.
+  Rationale: `core/ci-cd.md` requires the PR gate, release only from a tag and minimal permissions;
+  today there is no pipeline at all. Discarded alternative: a single workflow that validates and
+  publishes, which mixes triggers and permissions.
+- **D61 — Design deviations recorded, not refactored in this round.** `main.ts` keeps the vault state in
+  module scope (`currentVaultPath`, `currentVaultInfo`, `currentRepository`, `bootVaultError`) instead
+  of injecting a service through the constructor, and `ItemInput` carries `title`, `year`, `rating` and
+  `consumed_on` as primitives validated in `validateItemInput` instead of complex types. Both enter
+  `DESIGN.md` as decisions with context, rationale and alternatives. Rationale: the `ComplexType`
+  contract is defined by the language module, which is not installed (`Installed modules: none`), so
+  implementing it now would mean inventing the interface; extracting a vault service changes the `main`
+  process boundary and would require editing existing tests, which `core/change-control.md` requires
+  approving separately. Discarded alternative: refactoring `main.ts` together with the documentation
+  compliance, which would mix a risky `refactor:` with a low-risk `docs:`/`ci:`.
+- **D62 — `.env.example` declares only the keys the code reads, without real values.**
+  `CONSUMED_VAULT_DIR` and `CONSUMED_RENDERER_DIR` enter with a placeholder; `.gitignore` now covers
+  `.env` and `.env.*`, except `.env.example`. Rationale: `core/environment.md` requires the example and
+  the code to stay in sync and `.env` to never be versioned. Discarded alternative: not documenting the
+  variables, which would leave the example empty and the key hidden.
+
+### Resulting adjustments
+
+- `R15` and `AC-50` no longer require `README.md` + `README.en.md` and now require the single English
+  README plus the `docs/human_guide/{en,pt-BR}/` pair with file parity.
+- `SPEC.md` §9 swaps `.ia-instructions/` for `.ai-instructions/` and now cites the license, the `docs/`
+  structure and the pipeline as process constraints.
+- `apps/web/README.md` is removed: it is Angular CLI boilerplate and documents commands that do not
+  exist.
+- The root `package.json` gains the `typecheck` script, so that CI calls the project script instead of
+  repeating the `tsc` command inside the workflow (`core/ci-cd.md`).
+- No existing test is edited in this round.
+
+### Deferred
+
+- Translation of `SPEC.md` and `Kickoff.md` to English (D57): approved, executed in the same change set
+  as the compliance so as not to leave the repository with half the documents in each language.
+- `ComplexType` and dependency injection in the `main` process (D61): resumed when the TypeScript
+  language module is installed, with separate approval for the affected tests.
+- `docs/human_guide/assets/` folder: only created when a shared image or diagram exists; creating it
+  empty would violate "nothing empty" in `core/documentation.md`.
+
+### Assumptions
+
+- The remote is `georgejrdev/Consumed` and the integration branch is `main`; the D60 job names become
+  required checks in the branch protection, configured outside the repository.
+- `xvfb-run` exists in the GitHub Actions `ubuntu-latest` images for the Electron E2E; validate on the
+  first workflow run.
+- The `LICENSE` copy is byte for byte; any divergence from `.ai-instructions/core/LICENSE.md` is a
+  defect, not a choice.
+
+### Execution pending (block found)
+
+The `spec` agent session had write permission **only** in `docs/spec/`. Every attempt to write
+`LICENSE`, `README.md`, `.gitignore`, `.github/workflows/*`, `docs/human_guide/*`,
+`docs/design/DESIGN.md` or any `package.json` was refused by the environment. The decisions above are
+approved and recorded, but the execution had to be done by an agent with write access to the
+repository (`build`), starting from this section and from §14 of `SPEC.md`.
+
+**Resolved:** the execution was carried out in this same change set by an agent with repository write
+access; this note is kept as a record of the block found during the spec round.

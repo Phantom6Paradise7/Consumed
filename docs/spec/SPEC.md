@@ -1,372 +1,522 @@
-# Consumed — Especificação
+# Consumed — Specification
 
-**Status:** approved — aprovado pelo usuário em 2026-11-10; revisão da Rodada 13 aprovada em 2026-11-11
-**Última atualização:** 2026-11-11
+**Status:** approved — approved by the user on 2026-11-10; Round 13 revision approved on 2026-11-11;
+compliance with the `.ai-instructions` pack approved on 2026-12-01 (Round 15)
+**Last updated:** 2026-12-01
 
-## 1. Problema
+## 1. Problem
 
-Quem consome muitos filmes e livros não tem um lugar único para registrar o que já consumiu. O histórico fica espalhado entre planilhas, memória e aplicativos separados por tipo de mídia. A consequência é perder o histórico, repetir títulos e não conseguir responder perguntas simples como "o que eu consumi neste mês?".
+Someone who consumes many films and books has no single place to record what they have already
+consumed. The history is spread across spreadsheets, memory and separate apps per media type. The
+consequence is losing the history, repeating titles and being unable to answer simple questions such
+as "what did I consume this month?".
 
-## 2. Usuários e casos de uso
+## 2. Users and use cases
 
-- **Usuário principal:** o autor do projeto, sozinho, no PC, pelo navegador.
-- **Uso futuro previsto:** o mesmo usuário, por um app (adiado, fora do MVP).
+- **Primary user:** the project author, alone, on the PC, through the browser.
+- **Planned future use:** the same user, through an app (deferred, outside the MVP).
 
-Casos de uso do MVP:
-1. Registrar um filme ou livro que acabei de consumir.
-2. Consultar o histórico do que já consumi.
-3. Encontrar um item por título, autor, editora ou direção.
-4. Ver estatísticas do que consumi por período.
+MVP use cases:
+1. Record a film or book I have just consumed.
+2. Browse the history of what I have consumed.
+3. Find an item by title, author, publisher or director.
+4. See statistics of what I consumed by period.
 
-## 3. Objetivos
+## 3. Goals
 
-- **G1:** em até 5 minutos de uso, registrar um item e responder "o que eu consumi neste mês?" sem planilha.
-- **G2:** ter uma base de dados única que sirva à web agora e ao app no futuro, sem migração destrutiva.
-- **G3:** subir a aplicação no PC com um único comando, via Docker.
+- **G1:** within 5 minutes of use, record an item and answer "what did I consume this month?" without
+  a spreadsheet.
+- **G2:** have a single database that serves the web now and the app later, without a destructive
+  migration.
+- **G3:** bring the application up on the PC with a single command, through Docker.
 
-## 4. Não-goals (fora de escopo)
+## 4. Non-goals (out of scope)
 
-- App mobile nativo no MVP — apenas o app desktop.
-- Multiusuário, compartilhamento ou recursos sociais.
-- **Sincronização entre dispositivos.** Como o cofre é compartilhado é responsabilidade do usuário; o app apenas lê e escreve uma pasta local.
-- Integrações externas (importar de Goodreads/Letterboxd, scrapers, APIs de terceiros).
-- Monetização, cobrança ou planos.
-- IA, recomendações automáticas ou enriquecimento automático de metadados.
+- Native mobile app in the MVP — only the desktop app.
+- Multi-user, sharing or social features.
+- **Synchronisation between devices.** How the vault is shared is the user's responsibility; the app
+  only reads and writes a local folder.
+- External integrations (importing from Goodreads/Letterboxd, scrapers, third-party APIs).
+- Monetisation, billing or plans.
+- AI, automatic recommendations or automatic metadata enrichment.
 
-## 5. Escopo
+## 5. Scope
 
 ### MVP
 
-- Registro de **filmes** e **livros** consumidos, com nota e comentário.
-- Metadados por tipo — livro: autor, editora, páginas, idioma, ISBN; filme: direção, duração, roteiro, produção, distribuição, idioma.
-- **Home:** últimos 5 filmes assistidos e últimos 5 livros lidos.
-- **Filmes** e **Livros:** grade de capas com busca.
-- **Detalhe:** telas de filme selecionado e livro selecionado, com todos os metadados.
-- **Statistics:** itens por mês, páginas por mês, nota média, editora mais lida e um gráfico.
-- **Banner e foto de perfil** opcionais, escolhidos por seletor de arquivo, copiados para dentro do cofre e exibidos no cabeçalho de todas as telas.
-- Persistência local em SQLite, numa pasta escolhida pelo usuário.
-- Interface inteiramente em pt-BR, incluindo a navegação.
+- Recording **films** and **books** consumed, with a rating and a comment.
+- Metadata per type — book: author, publisher, pages, language, ISBN; film: director, runtime,
+  screenplay, production, distribution, language.
+- **Home:** the last 5 films watched and the last 5 books read.
+- **Films** and **Books:** cover grid with search.
+- **Detail:** selected film and selected book screens, with every metadata field.
+- **Statistics:** items per month, pages per month, average rating, most-read publisher and a chart.
+- Optional **banner and profile photo**, chosen through a file picker, copied into the vault and
+  shown in the header of every screen.
+- Local persistence in SQLite, in a folder chosen by the user.
+- Interface entirely in pt-BR, including navigation.
 
-### Depois (não no MVP)
+### Later (not in the MVP)
 
-- App mobile.
-- Outros tipos de mídia (séries, jogos, quadrinhos).
-- Importação de dados externos.
-- Metas de leitura e comparações entre anos.
-- Sincronização entre dispositivos (responsabilidade do usuário).
+- Mobile app.
+- Other media types (series, games, comics).
+- Importing external data.
+- Reading goals and year-over-year comparisons.
+- Synchronisation between devices (the user's responsibility).
 
-### Modelo de dados (v1)
+### Data model (v1)
 
-Uma única tabela `item`, com colunas específicas de cada tipo anuláveis — permite listar e agregar os dois tipos numa consulta só.
+A single `item` table, with the type-specific columns nullable — it allows listing and aggregating
+both types in one query.
 
-| Coluna | Tipo | Regra |
+| Column | Type | Rule |
 | --- | --- | --- |
-| `id` | TEXT | UUID, chave primária |
+| `id` | TEXT | UUID, primary key |
 | `type` | TEXT | `filme` \| `livro` |
-| `title` | TEXT | obrigatório, não vazio |
-| `year` | INTEGER | opcional; inteiro diferente de zero, negativo = a.C. (`-44` = 44 a.C.) |
-| `rating` | INTEGER | 0–10, opcional |
-| `consumed_on` | TEXT | data ISO (`YYYY-MM-DD`), NOT NULL; opcional na entrada de livro, derivada de `finished_on` → `started_on` → hoje |
-| `notes` | TEXT | opcional |
-| `language` | TEXT | opcional |
-| `image_path` | TEXT | relativo à pasta do cofre |
-| `author` | TEXT (JSON) | livro, opcional; lista de nomes (`string[]`) |
-| `publisher` | TEXT | livro, opcional |
-| `pages` | INTEGER | livro, opcional |
-| `isbn` | TEXT | livro, opcional |
-| `reading_status` | TEXT | livro: `nao_lido` \| `lendo` \| `lido`, default `lido` |
-| `director` | TEXT | filme, opcional |
-| `runtime_min` | INTEGER | filme, opcional |
-| `screenplay_by` | TEXT (JSON) | filme, opcional; lista de nomes (`string[]`) |
-| `produced_by` | TEXT (JSON) | filme, opcional; lista de nomes (`string[]`) |
-| `distributed_by` | TEXT (JSON) | filme, opcional; lista de nomes (`string[]`) |
-| `started_on` | TEXT | opcional (leitura) |
-| `finished_on` | TEXT | opcional (leitura) |
-| `created_at` / `updated_at` | TEXT | ISO timestamp, gerados pelo app |
+| `title` | TEXT | required, not blank |
+| `year` | INTEGER | optional; integer other than zero, negative = BC (`-44` = 44 BC) |
+| `rating` | INTEGER | 0–10, optional |
+| `consumed_on` | TEXT | ISO date (`YYYY-MM-DD`), NOT NULL; optional on book input, derived from `finished_on` → `started_on` → today |
+| `notes` | TEXT | optional |
+| `language` | TEXT | optional |
+| `image_path` | TEXT | relative to the vault folder |
+| `author` | TEXT (JSON) | book, optional; list of names (`string[]`) |
+| `publisher` | TEXT | book, optional |
+| `pages` | INTEGER | book, optional |
+| `isbn` | TEXT | book, optional |
+| `reading_status` | TEXT | book: `nao_lido` \| `lendo` \| `lido`, default `lido` |
+| `director` | TEXT | film, optional |
+| `runtime_min` | INTEGER | film, optional |
+| `screenplay_by` | TEXT (JSON) | film, optional; list of names (`string[]`) |
+| `produced_by` | TEXT (JSON) | film, optional; list of names (`string[]`) |
+| `distributed_by` | TEXT (JSON) | film, optional; list of names (`string[]`) |
+| `started_on` | TEXT | optional (reading) |
+| `finished_on` | TEXT | optional (reading) |
+| `created_at` / `updated_at` | TEXT | ISO timestamp, generated by the app |
 
-Imagens ficam em `<cofre>/imagens/`. O banco fica em `<cofre>/consumed.db`.
+Images live in `<vault>/imagens/`. The database lives in `<vault>/consumed.db`.
 
-### Configurações (schema v2)
+### Settings (schema v2)
 
-| Tabela | Colunas | Regra |
+| Table | Columns | Rule |
 | --- | --- | --- |
-| `setting` | `key` TEXT, `value` TEXT | chave primária `key`; valores relativos ao cofre |
+| `setting` | `key` TEXT, `value` TEXT | `key` is the primary key; values are relative to the vault |
 
-Chaves usadas no MVP: `profile_banner_image` e `profile_avatar_image`, com o caminho relativo
-`imagens/<uuid>.webp`. As imagens em si ficam em `<cofre>/imagens/` e são servidas por
-`media://vault/<arquivo>`, como as capas. A tabela é criada pela migração 2 (D48).
+Keys used in the MVP: `profile_banner_image` and `profile_avatar_image`, with the relative path
+`imagens/<uuid>.webp`. The images themselves live in `<vault>/imagens/` and are served by
+`media://vault/<file>`, like covers. The table is created by migration 2 (D48).
 
-### Imagens no cofre (schema v2)
+### Images in the vault (schema v2)
 
-Toda imagem importada — capa de item, banner ou foto de perfil — passa pelo mesmo pipeline antes de
-ser gravada (D51–D53):
+Every imported image — item cover, banner or profile photo — goes through the same pipeline before it
+is written (D51–D53):
 
-| Tipo | Caixa máxima (2× o tamanho exibido) | Gravação |
+| Type | Maximum box (2× the displayed size) | Storage |
 | --- | --- | --- |
-| Capa de item | 700 × 1036 px | `imagens/<uuid>.webp` |
+| Item cover | 700 × 1036 px | `imagens/<uuid>.webp` |
 | Banner | 2280 × 500 px | `imagens/<uuid>.webp` |
-| Foto de perfil | 240 × 240 px | `imagens/<uuid>.webp` |
+| Profile photo | 240 × 240 px | `imagens/<uuid>.webp` |
 
-Regras do pipeline: **caber dentro** da caixa sem ampliar, **preservar a proporção** e **não
-recortar**; orientação EXIF aplicada, demais metadados descartados; saída sempre WebP (qualidade
-80); GIF guarda apenas o primeiro quadro. O limite de 10 MB e os formatos de entrada continuam
-valendo como guarda. Imagens gravadas antes da Rodada 14 não são reescritas (D55).
+Pipeline rules: **fit inside** the box without upscaling, **preserve the aspect ratio** and **do not
+crop**; EXIF orientation applied, other metadata discarded; output always WebP (quality 80); GIF keeps
+only the first frame. The 10 MB limit and the input formats still apply as a guard. Images written
+before Round 14 are not rewritten (D55).
 
-## 6. Requisitos funcionais
+## 6. Functional requirements
 
-| ID | Requisito | Prioridade |
+| ID | Requirement | Priority |
 | --- | --- | --- |
-| R1 | Cadastrar filme ou livro consumido: título, tipo, data de consumo (livro: derivada de início/fim) e nota de 0 a 10 | must |
-| R2 | Registrar metadados opcionais por tipo — ano (inclusive a.C., como inteiro negativo), livro: autores (lista), editora, páginas, idioma, ISBN e estado de leitura; filme: direção, duração, roteiro/produção/distribuição (listas) e idioma. Campos de nomes sugerem valores já usados | must |
-| R3 | Anexar pôster/capa, com o arquivo copiado para dentro do cofre | must |
-| R4 | Home com os últimos 5 filmes e os últimos 5 livros lidos (estado `lido`) | must |
-| R5 | Grades de filmes e de livros, mais recentes primeiro | must |
-| R6 | Busca por título, autor, editora ou direção, insensível a acento e caixa, com resultado instantâneo | must |
-| R7 | Tela de detalhe para filme e para livro | must |
-| R8 | Editar e excluir um item | must |
-| R9 | Estatísticas: itens por mês, páginas por mês, nota média e editora mais lida, com gráfico, contando apenas consumidos (todos os filmes e livros `lido`) | must |
-| R10 | Escolher a pasta do cofre na primeira execução e lembrar da escolha | must |
-| R11 | Registrar início e fim de leitura (opcionais), para permitir páginas por período | should |
-| R12 | Todos os textos visíveis da interface em pt-BR, incluindo a navbar (`INÍCIO`, `FILMES`, `LIVROS`, `ESTATÍSTICAS`); rotas e identificadores permanecem em inglês | must |
-| R13 | No detalhe, a linha de ações (`Voltar`, `Editar`, `Excluir`) fica abaixo do bloco de observações, não entre os metadados | must |
-| R14 | Banner e foto de perfil opcionais: escolher por seletor, copiar para o cofre, exibir no cabeçalho, trocar e remover | must |
-| R15 | README em pt-BR (`README.md`) e em inglês (`README.en.md`), com links cruzados e conteúdo equivalente | must |
-| R16 | Toda imagem importada (capa, banner e foto de perfil) é redimensionada para a caixa do seu tipo, sem recorte nem ampliação, e gravada em WebP, para o cofre não crescer com imagens maiores que a exibição | must |
+| R1 | Record a consumed film or book: title, type, consumption date (book: derived from start/end) and a rating from 0 to 10 | must |
+| R2 | Record optional metadata per type — year (including BC, as a negative integer), book: authors (list), publisher, pages, language, ISBN and reading status; film: director, runtime, screenplay/production/distribution (lists) and language. Name fields suggest values already used | must |
+| R3 | Attach a poster/cover, with the file copied into the vault | must |
+| R4 | Home with the last 5 films and the last 5 books read (status `lido`) | must |
+| R5 | Film and book grids, most recent first | must |
+| R6 | Search by title, author, publisher or director, insensitive to accents and case, with instant results | must |
+| R7 | Detail screen for a film and for a book | must |
+| R8 | Edit and delete an item | must |
+| R9 | Statistics: items per month, pages per month, average rating and most-read publisher, with a chart, counting only consumed items (all films and `lido` books) | must |
+| R10 | Choose the vault folder on first run and remember the choice | must |
+| R11 | Record reading start and end (optional), to allow pages per period | should |
+| R12 | Every visible interface string in pt-BR, including the navbar (`INÍCIO`, `FILMES`, `LIVROS`, `ESTATÍSTICAS`); routes and identifiers stay in English | must |
+| R13 | In the detail screen, the action line (`Voltar`, `Editar`, `Excluir`) sits below the notes block, not between metadata fields | must |
+| R14 | Optional banner and profile photo: choose through a picker, copy into the vault, show in the header, replace and remove | must |
+| R15 | A single `README.md` at the root, in English, with the switcher on line 1, and the full guide mirrored in `docs/human_guide/{en,pt-BR}/` (D56) | must |
+| R16 | Every imported image (cover, banner and profile photo) is resized to the box for its type, with no cropping and no upscaling, and stored as WebP, so the vault does not grow with images larger than the display | must |
 
-*Métricas exatas de R9 foram fechadas na Rodada 7 (D27). R11 existe para não bloquear a decisão adiada sobre rateio de páginas. R12–R15 entraram na Rodada 13. R16 entrou na Rodada 14 e vale para as três imagens, inclusive capas.*
+*The exact R9 metrics were closed in Round 7 (D27). R11 exists to avoid blocking the deferred
+decision on page apportioning. R12–R15 entered Round 13. R16 entered Round 14 and applies to all
+three images, covers included. R15 was rewritten in Round 15 (D56): the root has a single README, in
+English.*
 
-## 7. Requisitos não-funcionais
+## 7. Non-functional requirements
 
-- **Execução local:** o produto é um executável desktop. Não há servidor nem container.
-- **Rede:** nenhum serviço escuta em porta; nenhum acesso remoto. Sincronização entre dispositivos está fora do escopo.
-- **Armazenamento:** banco SQLite numa pasta do usuário ("cofre"), com as imagens anexadas dentro dessa mesma pasta.
-- **Durabilidade:** o cofre é copiável — backup é copiar a pasta. O app nunca grava fora da pasta escolhida.
-- **Autenticação:** não se aplica; não há servidor.
-- **Privacidade:** nenhuma telemetria, analytics ou chamada a serviço de terceiro. Logs não registram conteúdo dos itens.
-- **Idioma:** interface em pt-BR, incluindo rótulos de navegação e mensagens de erro; nenhuma string visível em inglês. Datas em `dd/mm/aaaa`; identificadores e commits em inglês.
-- **Acessibilidade:** navegação por teclado e rótulos em formulários (exigido por `.ia-instructions` para UI nova). Banner e foto de perfil são controles focáveis, com `aria-label` em pt-BR e ação de remover acessível por teclado.
-- **Imagens de perfil:** mesmos formatos da capa (`png`, `jpg`, `jpeg`, `webp`, `gif`) e limite de 10 MB por arquivo; cópia para o cofre, exibição com `object-fit: cover` e sem ferramenta de recorte.
-- **Peso das imagens:** nenhuma imagem maior que a exibição entra no cofre. Capa, banner e foto são redimensionados para 2× do tamanho exibido e gravados em WebP, preservando a proporção; metadados são descartados, exceto quando usados para orientar a imagem. Referência de ordem de grandeza: um item com capa fica na casa das centenas de KB, não dos MB.
-- **Testes:** Vitest para unidade/componente e Playwright (Electron) para E2E; cobertura de linha e branch ≥80% em código novo.
-- **Qualidade:** ESLint (Angular) + Prettier sem erros; build reprodutível.
-- **CI:** GitHub Actions verde em PR (`georgejrdev/Consumed`).
-- **Distribuição:** AppImage no Linux.
-- **Desempenho:** Home e listas abrem em menos de 1 s com 5.000 itens no banco.
+- **Local execution:** the product is a desktop executable. There is no server and no container.
+- **Network:** no service listens on a port; no remote access. Synchronisation between devices is out
+  of scope.
+- **Storage:** SQLite database in a user folder (the "vault"), with the attached images inside that
+  same folder.
+- **Durability:** the vault is copyable — backup is copying the folder. The app never writes outside
+  the chosen folder.
+- **Authentication:** not applicable; there is no server.
+- **Privacy:** no telemetry, analytics or third-party call. Logs do not record item content.
+- **Language:** interface in pt-BR, including navigation labels and error messages; no visible string
+  in English. Dates as `dd/mm/aaaa`; identifiers and commits in English.
+- **Accessibility:** keyboard navigation and form labels (required by `.ai-instructions` for new UI).
+  Banner and profile photo are focusable controls, with a pt-BR `aria-label` and a remove action
+  reachable by keyboard.
+- **Profile images:** same formats as the cover (`png`, `jpg`, `jpeg`, `webp`, `gif`) and a 10 MB
+  limit per file; copy into the vault, display with `object-fit: cover` and no cropping tool.
+- **Image weight:** no image larger than the display enters the vault. Cover, banner and photo are
+  resized to 2× the displayed size and stored as WebP, preserving the aspect ratio; metadata is
+  discarded except when used to orient the image. Order-of-magnitude reference: an item with a cover
+  stays in the hundreds of KB, not in the MB range.
+- **Tests:** Vitest for unit/component and Playwright (Electron) for E2E; line and branch coverage
+  ≥80% on new code.
+- **Quality:** ESLint (Angular) + Prettier with no errors; reproducible build.
+- **CI:** GitHub Actions green on PR (`georgejrdev/Consumed`).
+- **Distribution:** AppImage on Linux.
+- **Performance:** Home and lists open in under 1 s with 5,000 items in the database.
 
-## 8. Critérios de aceite
+## 8. Acceptance criteria
 
-Cada critério é verificável por um teste automatizado, um comando ou uma observação concreta.
+Each criterion is verifiable by an automated test, a command or a concrete observation.
 
-**Primeira execução e cofre**
-- [ ] **AC-1:** Em instalação limpa, o app abre na seleção de pasta; escolher uma pasta cria `consumed.db` nela.
-- [ ] **AC-2:** A pasta escolhida persiste entre reinícios — reabrir o app não pede a pasta de novo.
-- [ ] **AC-3:** O app nunca grava fora da pasta do cofre (verificável por teste de integração que observa o caminho resolvido).
-- [ ] **AC-4:** Se a pasta estiver somente leitura, o app mostra erro claro e não apaga nem trunca dados.
+**First run and vault**
+- [ ] **AC-1:** On a clean install, the app opens on folder selection; choosing a folder creates `consumed.db` in it.
+- [ ] **AC-2:** The chosen folder persists across restarts — reopening the app does not ask for the folder again.
+- [ ] **AC-3:** The app never writes outside the vault folder (verifiable by an integration test that observes the resolved path).
+- [ ] **AC-4:** If the folder is read-only, the app shows a clear error and neither deletes nor truncates data.
 
-**Cadastro e edição**
-- [ ] **AC-5:** Cadastrar um livro com título, data e nota grava exatamente 1 registro e o item aparece na Home.
-- [ ] **AC-6:** Nota fora de 0–10 (11, −1, 4.5) é rejeitada com mensagem e nada é gravado.
-- [ ] **AC-7:** Título vazio ou só com espaços é rejeitado com mensagem e nada é gravado.
-- [ ] **AC-8:** Anexar imagem copia o arquivo para dentro do cofre; apagar o arquivo original não impede a exibição no app.
-- [ ] **AC-9:** Editar o título reflete na Home, na grade e no detalhe.
-- [ ] **AC-10:** Excluir um item pede confirmação, remove do banco e desaparece de todas as telas.
-- [ ] **AC-11:** O detalhe exibe os metadados preenchidos e omite os vazios (sem "null", sem rótulo órfão).
+**Creating and editing**
+- [ ] **AC-5:** Recording a book with title, date and rating writes exactly 1 record and the item appears on Home.
+- [ ] **AC-6:** A rating outside 0–10 (11, −1, 4.5) is rejected with a message and nothing is written.
+- [ ] **AC-7:** An empty title, or one with only spaces, is rejected with a message and nothing is written.
+- [ ] **AC-8:** Attaching an image copies the file into the vault; deleting the original file does not prevent it from being displayed in the app.
+- [ ] **AC-9:** Editing the title is reflected on Home, in the grid and in the detail screen.
+- [ ] **AC-10:** Deleting an item asks for confirmation, removes it from the database and makes it disappear from every screen.
+- [ ] **AC-11:** The detail screen shows the filled metadata and omits the empty ones (no "null", no orphan label).
 
-**Listas e busca**
-- [ ] **AC-12:** A Home mostra no máximo 5 filmes e 5 livros, ordenados por data decrescente.
-- [ ] **AC-13:** Films lista todos os filmes e Books todos os livros, mais recentes primeiro, sem misturar tipos.
-- [ ] **AC-14:** Buscar "ilha" encontra "A Ilha Misteriosa"; buscar "ILHA" encontra o mesmo item.
-- [ ] **AC-15:** Buscar por autor, editora ou direção encontra o item por esses campos.
-- [ ] **AC-16:** Busca sem resultado mostra estado vazio explícito, não tela em branco.
+**Lists and search**
+- [ ] **AC-12:** Home shows at most 5 films and 5 books, ordered by descending date.
+- [ ] **AC-13:** Films lists every film and Books every book, most recent first, without mixing types.
+- [ ] **AC-14:** Searching "ilha" finds "A Ilha Misteriosa"; searching "ILHA" finds the same item.
+- [ ] **AC-15:** Searching by author, publisher or director finds the item by those fields.
+- [ ] **AC-16:** A search with no results shows an explicit empty state, not a blank screen.
 
-**Estatísticas**
-- [ ] **AC-17:** "Itens por mês" é igual à contagem de registros agrupados pela data de consumo.
-- [ ] **AC-18:** "Páginas por mês" soma `pages` dos livros cuja data de consumo cai no mês.
-- [ ] **AC-19:** "Nota média" é a média aritmética das notas não nulas, exibida com 1 casa decimal.
-- [ ] **AC-20:** "Editora mais lida" é a editora com maior contagem; empate resolve em ordem alfabética (determinístico).
-- [ ] **AC-21:** Sem dados, a tela mostra estado vazio e não lança erro.
+**Statistics**
+- [ ] **AC-17:** "Itens por mês" equals the count of records grouped by consumption date.
+- [ ] **AC-18:** "Páginas por mês" sums `pages` of the books whose consumption date falls in the month.
+- [ ] **AC-19:** "Nota média" is the arithmetic mean of the non-null ratings, shown with 1 decimal place.
+- [ ] **AC-20:** "Editora mais lida" is the publisher with the highest count; a tie resolves alphabetically (deterministic).
+- [ ] **AC-21:** With no data, the screen shows an empty state and throws no error.
 
-**Qualidade e entrega**
-- [ ] **AC-22:** `npm test` executa a suíte Vitest e passa 100%.
-- [ ] **AC-23:** A cobertura de linha e branch do código novo é ≥80%, e o build falha abaixo disso.
-- [ ] **AC-24:** `npm run e2e` executa o Playwright contra o Electron e passa.
-- [ ] **AC-25:** `npm run lint` termina sem erros e sem warnings.
-- [ ] **AC-26:** `npm run build` gera o app e `npm run make` (alias de `npm run package`) gera o AppImage no Linux.
-- [ ] **AC-27:** O workflow do GitHub Actions roda lint, testes, build e E2E e fica verde em PR.
-- [ ] **AC-28:** Com 5.000 itens no banco, a Home carrega em menos de 1 s na máquina de referência.
+**Quality and delivery**
+- [ ] **AC-22:** `npm test` runs the Vitest suite and passes 100%.
+- [ ] **AC-23:** Line and branch coverage of new code is ≥80%, and the build fails below that.
+- [ ] **AC-24:** `npm run e2e` runs Playwright against Electron and passes.
+- [ ] **AC-25:** `npm run lint` finishes with no errors and no warnings.
+- [ ] **AC-26:** `npm run build` produces the app and `npm run make` (an alias of `npm run package`) produces the AppImage on Linux.
+- [ ] **AC-27:** The GitHub Actions workflow runs lint, tests, build and E2E and is green on PR.
+- [ ] **AC-28:** With 5,000 items in the database, Home loads in under 1 s on the reference machine.
 
-**Livros, nomes e capas (revisão 2026-11-10)**
-- [ ] **AC-29:** Um livro cadastrado sem data de consumo recebe `consumed_on` igual a `finished_on`, senão `started_on`, senão a data atual; editá-lo sem datas preserva a data já gravada; o detalhe mostra apenas "Início da leitura" e "Fim da leitura".
-- [ ] **AC-30:** `author`, `screenplay_by`, `produced_by` e `distributed_by` aceitam vários nomes, exibidos como chips, e sugerem valores já usados filtrados pelo tipo; `publisher`, `director` e `language` aceitam um valor com sugestões.
-- [ ] **AC-31:** O livro tem estado `nao_lido`, `lendo` ou `lido`; a capa fica em grayscale, com saturação reduzida ou colorida, respectivamente, no card e no detalhe; apenas `lido` aparece na Home e nas Estatísticas.
-- [ ] **AC-32:** A capa é servida por `media://vault/<arquivo>` e carrega no app empacotado; caminhos fora de `<cofre>/imagens/` retornam 403/404.
-- [ ] **AC-33:** As observações aparecem num bloco único de largura total, abaixo da linha com capa e informações do detalhe.
-- [ ] **AC-34:** Se o cofre salvo não existir mais (pasta apagada ou sem `consumed.db`), o app não recria a pasta, mantém o `vault.json`, mostra a tela de boas-vindas com erro claro e permite escolher outra pasta.
+**Books, names and covers (2026-11-10 revision)**
+- [ ] **AC-29:** A book recorded without a consumption date gets `consumed_on` equal to `finished_on`, else `started_on`, else the current date; editing it without dates preserves the stored date; the detail screen shows only "Início da leitura" and "Fim da leitura".
+- [ ] **AC-30:** `author`, `screenplay_by`, `produced_by` and `distributed_by` accept several names, shown as chips, and suggest values already used filtered by type; `publisher`, `director` and `language` accept a single value with suggestions.
+- [ ] **AC-31:** A book has status `nao_lido`, `lendo` or `lido`; the cover is grayscale, with reduced saturation or in colour, respectively, in the card and in the detail screen; only `lido` appears on Home and in Statistics.
+- [ ] **AC-32:** The cover is served by `media://vault/<file>` and loads in the packaged app; paths outside `<vault>/imagens/` return 403/404.
+- [ ] **AC-33:** Notes appear in a single full-width block, below the row with cover and information in the detail screen.
+- [ ] **AC-34:** If the saved vault no longer exists (folder deleted or without `consumed.db`), the app does not recreate the folder, keeps `vault.json`, shows the welcome screen with a clear error and allows choosing another folder.
 
-**Revisão 2026-11-11 (versão, migrações e anos a.C.)**
-- [ ] **AC-35:** O ano aceita inteiro negativo para datas a.C. (`-44` = 44 a.C.), rejeita zero, decimais e texto; o card e o detalhe exibem `N a.C.` sem sinal negativo, e o detalhe posiciona `Ano:` após `Editora:` (livro) ou `Direção:` (filme).
-- [ ] **AC-36:** A nota do detalhe é colorida por faixa: 0–2 vermelho, 3–5 laranja, 6–8 amarelo com texto escuro, 9–10 verde; sem nota usa fundo neutro.
-- [ ] **AC-37:** A scrollbar usa track transparente e thumb de 6px na cor `#121518`, sem alterar o layout.
-- [ ] **AC-38:** Ao abrir um cofre, o app lê e grava `<cofre>/.consumed-meta.json`; se a versão anterior for menor, mostra aviso de upgrade com recomendação de backup; se for maior, mostra aviso de downgrade; o aviso é dispensável e não bloqueia o uso.
-- [ ] **AC-39:** O schema usa `PRAGMA user_version` e uma lista append-only de migrações; antes de migrar, cria backup em `<cofre>/backups/` (mantendo os 3 mais recentes), roda em transação com `quick_check` e recusa abrir schema mais novo que o app.
+**2026-11-11 revision (version, migrations and BC years)**
+- [ ] **AC-35:** The year accepts a negative integer for BC dates (`-44` = 44 BC), rejects zero, decimals and text; the card and the detail screen display `N a.C.` without the negative sign, and the detail screen places `Ano:` after `Editora:` (book) or `Direção:` (film).
+- [ ] **AC-36:** The detail rating is coloured by band: 0–2 red, 3–5 orange, 6–8 yellow with dark text, 9–10 green; with no rating it uses a neutral background.
+- [ ] **AC-37:** The scrollbar uses a transparent track and a 6px thumb in `#121518`, without changing the layout.
+- [ ] **AC-38:** When opening a vault, the app reads and writes `<vault>/.consumed-meta.json`; if the previous version is lower, it shows an upgrade warning with a backup recommendation; if higher, it shows a downgrade warning; the warning is dismissible and does not block usage.
+- [ ] **AC-39:** The schema uses `PRAGMA user_version` and an append-only list of migrations; before migrating, it creates a backup in `<vault>/backups/` (keeping the 3 most recent), runs in a transaction with `quick_check` and refuses to open a schema newer than the app.
 
-**Revisão 2026-11-11 (Rodada 13 — idioma, ações, perfil e README)**
-- [ ] **AC-40:** A navbar exibe `INÍCIO`, `FILMES`, `LIVROS` e `ESTATÍSTICAS`; as rotas continuam `/home`, `/films`, `/books` e `/statistics`, e o teste de componente e o E2E da navegação passam com os novos rótulos.
-- [ ] **AC-41:** Nenhuma string visível em inglês permanece nas telas do app (Home, listas, detalhe, estatísticas, boas-vindas, modal de cadastro, confirmação de exclusão e avisos), verificável por revisão dos templates e por um E2E que percorre as telas.
-- [ ] **AC-42:** No detalhe, a linha com `Voltar`, `Editar` e `Excluir` aparece depois do bloco de observações tanto no DOM quanto visualmente; sem observações, aparece depois da linha com capa e informações. Teste de componente compara a ordem dos elementos.
-- [ ] **AC-43:** Clicar no banner abre o seletor de arquivo; escolher uma imagem suportada copia o arquivo para `<cofre>/imagens/`, grava a chave `profile_banner_image` e exibe a imagem imediatamente; fechar e reabrir o app mantém a imagem. Verificação: teste de componente com bridge mockada e verificação manual no app empacotado.
-- [ ] **AC-44:** Clicar na foto de perfil segue o mesmo fluxo com a chave `profile_avatar_image`; a foto é exibida em círculo com `object-fit: cover`, sem distorção.
-- [ ] **AC-45:** Substituir banner ou foto apaga do cofre o arquivo anterior; remover apaga o arquivo, apaga a chave e volta ao placeholder. Nenhum arquivo órfão fica em `<cofre>/imagens/`, verificável por teste sobre a pasta do cofre.
-- [ ] **AC-46:** Arquivo acima de 10 MB ou fora dos formatos suportados é rejeitado com mensagem em pt-BR; nada é copiado para o cofre e nenhuma chave é gravada.
-- [ ] **AC-47:** Banner, foto e ação de remover são alcançáveis e acionáveis por teclado, com `aria-label` em pt-BR (`Alterar imagem do banner`, `Alterar foto de perfil`, `Remover imagem do banner`, `Remover foto de perfil`) e foco visível.
-- [ ] **AC-48:** Copiar a pasta do cofre para outra máquina mantém banner e foto (caminhos relativos ao cofre). Apagar o arquivo original escolhido no upload não afeta a exibição.
-- [ ] **AC-49:** Abrir um cofre da v1 cria a tabela `setting`, faz backup prévio em `<cofre>/backups/` e grava `user_version = 2`; reabrir o mesmo cofre não repete a migração. Cofre novo já nasce na versão 2.
-- [ ] **AC-50:** O repositório tem `README.md` em pt-BR e `README.en.md` em inglês, com links `Português | English` no topo dos dois e os mesmos tópicos (requisitos, instalação, desenvolvimento, scripts, estrutura, dados, testes), refletindo banner/perfil e a tabela `setting`.
-- [ ] **AC-51:** `npm test`, `npm run lint`, `npm run format:check` e `npm run e2e` passam; a cobertura de linha e branch do código novo é ≥80%.
+**2026-11-11 revision (Round 13 — language, actions, profile and README)**
+- [ ] **AC-40:** The navbar displays `INÍCIO`, `FILMES`, `LIVROS` and `ESTATÍSTICAS`; the routes stay `/home`, `/films`, `/books` and `/statistics`, and the component test and the navigation E2E pass with the new labels.
+- [ ] **AC-41:** No visible string in English remains in the app screens (Home, lists, detail, statistics, welcome, create modal, delete confirmation and warnings), verifiable by reviewing the templates and by an E2E that walks through the screens.
+- [ ] **AC-42:** In the detail screen, the line with `Voltar`, `Editar` and `Excluir` appears after the notes block both in the DOM and visually; with no notes, it appears after the row with cover and information. A component test compares the order of the elements.
+- [ ] **AC-43:** Clicking the banner opens the file picker; choosing a supported image copies the file into `<vault>/imagens/`, writes the `profile_banner_image` key and displays the image immediately; closing and reopening the app keeps the image. Verification: component test with a mocked bridge and manual verification in the packaged app.
+- [ ] **AC-44:** Clicking the profile photo follows the same flow with the `profile_avatar_image` key; the photo is displayed in a circle with `object-fit: cover`, without distortion.
+- [ ] **AC-45:** Replacing the banner or photo deletes the previous file from the vault; removing deletes the file, deletes the key and returns to the placeholder. No orphan file is left in `<vault>/imagens/`, verifiable by a test over the vault folder.
+- [ ] **AC-46:** A file above 10 MB or outside the supported formats is rejected with a pt-BR message; nothing is copied into the vault and no key is written.
+- [ ] **AC-47:** Banner, photo and the remove action are reachable and operable by keyboard, with a pt-BR `aria-label` (`Alterar imagem do banner`, `Alterar foto de perfil`, `Remover imagem do banner`, `Remover foto de perfil`) and visible focus.
+- [ ] **AC-48:** Copying the vault folder to another machine keeps banner and photo (paths relative to the vault). Deleting the original file chosen on upload does not affect the display.
+- [ ] **AC-49:** Opening a v1 vault creates the `setting` table, takes a prior backup in `<vault>/backups/` and writes `user_version = 2`; reopening the same vault does not repeat the migration. A new vault is born at version 2.
+- [ ] **AC-50:** The root has exactly one `README.md`, in English, whose line 1 is `English | [Português](docs/human_guide/pt-BR/README.md)` and whose line 3 is the project title; there is no `README.en.md`, `README.pt.md` or `README.pt-BR.md`; the full content (requirements, installation, development, scripts, structure, data, tests, license) is in `docs/human_guide/{en,pt-BR}/`, reflecting banner/profile and the `setting` table (D56).
+- [ ] **AC-51:** `npm test`, `npm run lint`, `npm run format:check` and `npm run e2e` pass; line and branch coverage of new code is ≥80%.
 
-**Revisão 2026-11-11 (Rodada 14 — otimização de imagens)**
-- [ ] **AC-52:** Toda imagem importada — capa de item, banner e foto de perfil — é gravada em `<cofre>/imagens/<uuid>.webp`; a extensão original não é preservada. Verificável por teste sobre a pasta do cofre, nos três tipos.
-- [ ] **AC-53:** A imagem gravada cabe na caixa do seu tipo (capa 700×1036, banner 2280×500, foto 240×240) mantendo a proporção original; imagem menor que a caixa é gravada sem ampliação, com as dimensões originais. Verificável lendo as dimensões do arquivo gerado no teste.
-- [ ] **AC-54:** Nenhum recorte é aplicado na importação: a proporção do arquivo gravado coincide com a do original (tolerância de 1 px), inclusive para imagens fora da proporção da caixa.
-- [ ] **AC-55:** Imagem com EXIF de orientação é gravada na orientação correta e sem metadados (EXIF e GPS ausentes na saída). Verificável por teste com EXIF sintético.
-- [ ] **AC-56:** GIF é aceito e gravado como WebP estático (primeiro quadro), sem animação; a interface não promete animação.
-- [ ] **AC-57:** Entrada acima de 10 MB ou fora dos formatos suportados continua rejeitada com mensagem em pt-BR e nada é gravado; falha de decodificação ou de escrita durante a conversão também não deixa arquivo em `<cofre>/imagens/` nem chave em `setting`.
-- [ ] **AC-58:** `media://vault/<uuid>.webp` responde com `content-type: image/webp` e banner, foto e capas aparecem no app empacotado.
-- [ ] **AC-59:** `npm run package` gera o AppImage com a dependência de imagem empacotada e o app instalado abre e exibe imagens (binário nativo fora do `asar`).
-- [ ] **AC-60:** Cofre existente com imagens antigas (`png`/`jpg`) continua funcionando: os caminhos já gravados são servidos e exibidos, e nada é reescrito na abertura do cofre.
+**2026-11-11 revision (Round 14 — image optimisation)**
+- [ ] **AC-52:** Every imported image — item cover, banner and profile photo — is written to `<vault>/imagens/<uuid>.webp`; the original extension is not preserved. Verifiable by a test over the vault folder, for all three types.
+- [ ] **AC-53:** The stored image fits the box for its type (cover 700×1036, banner 2280×500, photo 240×240) while keeping the original aspect ratio; an image smaller than the box is stored without upscaling, with its original dimensions. Verifiable by reading the dimensions of the generated file in the test.
+- [ ] **AC-54:** No cropping is applied on import: the aspect ratio of the stored file matches the original (1 px tolerance), including for images outside the box ratio.
+- [ ] **AC-55:** An image with orientation EXIF is stored in the correct orientation and without metadata (EXIF and GPS absent from the output). Verifiable by a test with synthetic EXIF.
+- [ ] **AC-56:** GIF is accepted and stored as a static WebP (first frame), without animation; the interface does not promise animation.
+- [ ] **AC-57:** Input above 10 MB or outside the supported formats is still rejected with a pt-BR message and nothing is written; a decoding or writing failure during conversion also leaves no file in `<vault>/imagens/` and no key in `setting`.
+- [ ] **AC-58:** `media://vault/<uuid>.webp` responds with `content-type: image/webp` and banner, photo and covers appear in the packaged app.
+- [ ] **AC-59:** `npm run package` produces the AppImage with the image dependency packaged and the installed app opens and displays images (native binary outside the `asar`).
+- [ ] **AC-60:** An existing vault with old images (`png`/`jpg`) keeps working: the paths already stored are served and displayed, and nothing is rewritten when the vault is opened.
 
-## 9. Restrições
+## 9. Constraints
 
-> **Arquitetura decidida na Rodada 4 (D19):** app desktop nativo com cofre de arquivos. As restrições de stack da hipótese "servidor local em Docker" (Spring, Postgres, Maven, Flyway, Docker, nginx, OpenAPI) foram **descartadas**. Angular sobrevive como frontend.
+> **Architecture decided in Round 4 (D19):** native desktop app with a file vault. The stack
+> constraints of the "local server in Docker" hypothesis (Spring, Postgres, Maven, Flyway, Docker,
+> nginx, OpenAPI) were **discarded**. Angular survives as the frontend.
 
-- **Arquitetura (D19):** app desktop nativo. Sem servidor, sem Docker, sem autenticação.
-- **Armazenamento (D23):** banco SQLite local (`consumed.db`) numa pasta do usuário — o "cofre", que ele pode mover, copiar ou versionar.
-- **Shell (D24):** Electron 45.2.3, com Angular 22 no renderer.
-- **Sync:** **fora do escopo.** O app não sincroniza; compartilhar a pasta é responsabilidade do usuário.
-- **Distribuição:** instalador desktop; no Windows, assinatura recomendada (Smart App Control bloqueia app não assinado).
-- **Monorepo:** mantido — shell nativo + app compartilhado, se houver mais de um alvo.
-- **Versões pinadas até aqui (nov/2026):** Node 24 LTS (Angular 22 exige `^22.22.3 || ^24.15.0 || >=26`), TypeScript 6.0.x (Angular 22 exige `>=6.0 <6.1` — **TS 7 é incompatível**), Angular 22.2.5, Electron 45.2.3, Vitest 5.1.0, Playwright 1.65.0, SQLite (`better-sqlite3` 13.0.3 ou `node:sqlite`).
-- **Uso pessoal de um único usuário**, sem prazo externo declarado.
-- **Custo zero**: nada de nuvem, hospedagem paga ou serviço de terceiro. Tudo roda na máquina do usuário.
-- **Sem exposição de rede:** nenhum serviço escuta em porta; não há acesso remoto.
-- **Sem autenticação:** não há servidor a proteger; o cofre é protegido pelo sistema de arquivos do usuário.
-- **Idioma da UI (D46):** todos os textos visíveis em pt-BR, com maiúsculas onde o design exige; rotas, tabelas, colunas e identificadores permanecem em inglês.
-- **Imagens de perfil (D48, D49):** cópia para `<cofre>/imagens/` com caminho relativo na tabela `setting`; formatos de entrada `png`, `jpg`, `jpeg`, `webp` e `gif`; limite de 10 MB; sem recorte.
-- **Peso das imagens (D51–D53):** capa 700×1036, banner 2280×500 e foto 240×240 como caixa máxima, sem ampliar nem recortar; gravação sempre em WebP, orientação EXIF aplicada e metadados descartados.
-- **Dependência de imagem (D54):** `sharp` 0.35.5 pinado como dependência de runtime do desktop, com binário nativo fora do `asar` (junto do `better-sqlite3`); a geração do AppImage precisa continuar funcionando. Nenhuma outra dependência de imagem entra sem nova decisão.
-- **Documentação (D50):** `README.md` em pt-BR é a entrada; `README.en.md` é a versão em inglês; ambos precisam ser atualizados juntos.
-- **Instruções do repositório** em `.ia-instructions/`, que valem como restrição de processo:
-  - Conventional Commits em inglês, um commit por mudança lógica.
-  - Branch por tipo a partir de `main`, merge `--no-ff` preservando commits.
-  - Cobertura tripla de testes (feliz / borda / falha) e ≥80% de linha e branch em código novo.
-  - Suíte executada localmente antes e depois da mudança; proibido alterar teste legado para passar.
+- **Architecture (D19):** native desktop app. No server, no Docker, no authentication.
+- **Storage (D23):** local SQLite database (`consumed.db`) in a user folder — the "vault", which the
+  user can move, copy or version.
+- **Shell (D24):** Electron 45.2.3, with Angular 22 in the renderer.
+- **Sync:** **out of scope.** The app does not synchronise; sharing the folder is the user's
+  responsibility.
+- **Distribution:** desktop installer; on Windows, signing is recommended (Smart App Control blocks
+  unsigned apps).
+- **Monorepo:** kept — native shell + shared app, if there is more than one target.
+- **Versions pinned so far (Nov 2026):** Node 24 LTS (Angular 22 requires
+  `^22.22.3 || ^24.15.0 || >=26`), TypeScript 6.0.x (Angular 22 requires `>=6.0 <6.1` — **TS 7 is
+  incompatible**), Angular 22.2.5, Electron 45.2.3, Vitest 5.1.0, Playwright 1.65.0, SQLite
+  (`better-sqlite3` 13.0.3 or `node:sqlite`).
+- **Personal use by a single user**, with no external deadline declared.
+- **Zero cost**: no cloud, paid hosting or third-party service. Everything runs on the user's
+  machine.
+- **No network exposure:** no service listens on a port; there is no remote access.
+- **No authentication:** there is no server to protect; the vault is protected by the user's file
+  system.
+- **UI language (D46):** every visible string in pt-BR, with uppercase where the design requires it;
+  routes, tables, columns and identifiers stay in English.
+- **Profile images (D48, D49):** copy into `<vault>/imagens/` with a relative path in the `setting`
+  table; input formats `png`, `jpg`, `jpeg`, `webp` and `gif`; 10 MB limit; no cropping.
+- **Image weight (D51–D53):** cover 700×1036, banner 2280×500 and photo 240×240 as the maximum box,
+  without upscaling or cropping; storage always in WebP, EXIF orientation applied and metadata
+  discarded.
+- **Image dependency (D54):** `sharp` 0.35.5 pinned as a runtime dependency of the desktop app, with
+  the native binary outside the `asar` (alongside `better-sqlite3`); AppImage generation must keep
+  working. No other image dependency enters without a new decision.
+- **Documentation (D56):** the root has a single `README.md`, in English, with the switcher on line 1;
+  the full guide is mirrored in `docs/human_guide/{en,pt-BR}/` and both sides are updated in the same
+  commit. `docs/design/DESIGN.md` is the design log (D58) and `docs/spec` is written in English (D57).
+- **License (D59):** AGPL-3.0-or-later. `LICENSE` at the root is a literal copy of the pack template;
+  the SPDX identifier is declared in the manifest; no per-file license header.
+- **Repository instructions** in `.ai-instructions/` (v2.0.0), which apply as process constraints:
+  - Conventional Commits in English, one commit per logical change.
+  - Branch per type from `main`, `--no-ff` merge preserving commits.
+  - Triple test coverage (happy / edge / failure) and ≥80% line and branch coverage on new code.
+  - Suite executed locally before and after the change; editing a legacy test to make it pass is
+    forbidden.
+  - Explicit approval to edit an existing test and for any contract change, recorded in the commit
+    and in this SPEC.
+  - Early return, constructor DI and complex types instead of primitives; deviations recorded in
+    `DESIGN.md` (D61).
+  - `.env` out of version control and `.env.example` in sync with the keys read (D62).
+  - CI gate on `pull_request` and `push` to `main`; release only from a `v*` tag (D60).
 
-## 10. Decisões
+## 10. Decisions
 
-| # | Decisão | Racional |
+| # | Decision | Rationale |
 | --- | --- | --- |
-| D1 | Produto é registro de mídia consumida; mídias iniciais: filmes e livros | Leitura direta do nome, MVP pequeno, valor imediato |
-| D2 | Profundidade de MVP, 3–4 rodadas de spec | Repositório vazio; evita over-engineering e ainda cobre as portas sem volta |
-| D3 | Usuário único, PC, navegador | Elimina multi-tenancy e auth complexa do MVP |
-| D4 | Monorepo com web agora e app futuro | Decisão explícita do usuário; exige backend desacoplado do renderizador |
-| D5 | Não-objetivos: app, multiusuário, integrações, monetização, IA | Cada um é porta sem volta e não bloqueia o marco de sucesso |
-| D6 | Custo zero, solo, sem prazo externo | MVP pessoal não justifica ops nem custo recorrente |
-| D7 | Só `localhost`, sem autenticação no MVP | Um usuário, uma máquina; gatilho de auth ao expor fora de localhost |
-| D8 | Sem telemetria, analytics ou terceiros; logs sem conteúdo | Nenhum dado sai da máquina; LGPD por ausência de terceiro |
-| D9 | Exportar/importar JSON pela interface no MVP | É a única perda irreversível; manual é mais barato que automação |
-| D10 | UI pt-BR, código e commits em inglês, datas `dd/mm/aaaa` | i18n no MVP é custo sem usuário |
-| D11 | Backend em Java + Spring; frontend em Angular | Decisão do usuário |
-| D12 | Persistência via Spring Data JPA (Hibernate) | "ORM do Spring", escolhido pelo usuário |
-| D13 | Monorepo com dois ecossistemas de build (Maven + npm) | Consequência de D11 |
-| D14 | Postgres em container + JPA + Flyway | JPA é de primeira classe sobre Postgres; SQLite exigiria dialeto comunitário |
-| D15 | Contrato OpenAPI gerado (`springdoc`) + tipos TS gerados | Fonte única entre Java e TypeScript |
-| D16 | Maven como build do backend | Convenção em Spring; pouca cerimônia |
-| D17 | `apps/api`, `apps/web`, `contracts/`, Makefile e compose na raiz | Builds nativos, sem orquestrador |
-| D18 | Dois containers: nginx + Spring com proxy `/api` | Escolha do usuário; mesma origem, sem CORS |
-| D19 | App desktop nativo + cofre de arquivos (modelo Obsidian); sync fora do escopo | Único modelo coerente com "cofre de arquivos"; compartilhar é problema do usuário |
-| D20 | Estatísticas são requisito central | Justifica o app; Obsidian descartado pelo usuário |
-| D21 | Metadados opcionais por tipo no mesmo arquivo | Validação forte nos campos que alimentam estatística |
-| D22 | Sincronização fora do escopo | Decisão explícita do usuário |
-| D23 | Banco SQLite local, não arquivos por item | A comparação com Obsidian era sobre o formato do cofre, não sobre Markdown; sync fora de escopo remove a razão para arquivos |
-| D24 | Shell Electron com Angular no renderer | Uma linguagem só, I/O via Node, E2E com Playwright, webview consistente |
-| D25 | Nota inteira de 0 a 10 | O design do Figma já usa essa escala |
-| D26 | Imagens copiadas para dentro do cofre | Mantém o cofre autossuficiente; URL apodrece |
-| D27 | Estatísticas: itens/mês, páginas/mês, nota média, editora mais lida + gráfico | Derivam de campos já modelados |
-| D28 | Banco em pasta escolhida pelo usuário (`consumed.db`) | Preserva o conceito de cofre; backup trivial |
-| D29 | Busca por título, autor, editora ou direção, sem acento/caixa | Cobre a maioria dos casos sem indexação extra |
-| D30 | Cadastro e edição em diálogo modal | Mantém o contexto da grade; comporta os campos em duas colunas |
-| D31 | Vitest + Playwright (Electron) + gate de 80% | Exigência de `.ia-instructions`; cobre a fronteira IPC/SQLite |
-| D32 | ESLint (Angular) + Prettier | Único que analisa templates Angular, onde está a maior parte do código |
-| D33 | `electron-builder` | Menos configuração para dois alvos |
-| D34 | GitHub Actions (`georgejrdev/Consumed`) | Remote confirmado no repositório |
-| D35 | Linux apenas (AppImage + deb) | Sistema do usuário único; Windows quando houver motivo |
-| D42 | Ano aceita a.C. como inteiro negativo (`-44` = 44 a.C.); zero é inválido | Existem livros publicados antes de Cristo; inteiro negativo preserva ordenação e evita um campo extra |
-| D43 | Nota colorida por faixa no detalhe | Leitura rápida da qualidade: 0–2 vermelho, 3–5 laranja, 6–8 amarelo, 9–10 verde; sem nota fica neutro |
-| D44 | Versão do app registrada em `<cofre>/.consumed-meta.json` | Detecta upgrade/downgrade e recomenda backup antes de abrir um cofre usado por outra versão |
-| D45 | Migrações com `PRAGMA user_version`, backup automático e bloqueio de schema futuro | Evolução segura do SQLite sem perder dados; mantém os 3 backups mais recentes |
-| D46 | Navbar e todos os textos visíveis em pt-BR (`INÍCIO`, `FILMES`, `LIVROS`, `ESTATÍSTICAS`), mantendo maiúsculas e rotas em inglês | Coerência com o idioma do produto (D10); a navegação era o último resíduo em inglês |
-| D47 | Ações do detalhe (`Voltar`, `Editar`, `Excluir`) abaixo do bloco de observações, inclusive `Voltar` | A leitura termina no texto; ações não interrompem os metadados e a tela tem uma única linha de ação previsível |
-| D48 | Banner e foto de perfil no cofre (`<cofre>/imagens/`) com caminhos na tabela `setting` (migração 2) | Cofre autossuficiente e backup por cópia; reaproveita o protocolo `media://vault/` e o confinamento de caminho (D40); alternativas de nomes fixos ou `userData` foram descartadas por rigidez e perda no backup |
-| D49 | Clique na área abre o seletor; remover na sobreposição por hover/foco; mesmos formatos da capa e limite de 10 MB; sem recorte | Menos ruído visual que botões fixos, acessível por teclado; o limite evita inflar o cofre e o backup |
-| D50 | `README.md` em pt-BR como entrada e `README.en.md` em inglês, com links cruzados | Produto e usuário são pt-BR; o inglês atende quem chega pelo GitHub sem rebaixar a versão principal |
-| D51 | A otimização de imagens vale para perfil **e** capas de item, com um pipeline único | Capas são o maior ofensor (pôster 4K guardado inteiro para exibir 350×518); os dois pontos de importação já são únicos, então o alcance extra custa pouco |
-| D52 | Redimensionar para caber em caixa máxima de 2× o tamanho exibido (capa 700×1036, banner 2280×500, foto 240×240), sem ampliar, sem recortar e preservando a proporção | 2× mantém nitidez em tela retina; "caber dentro" evita recorte automático, coerente com D49; tamanhos derivam da UI já aprovada |
-| D53 | Saída sempre WebP (qualidade 80), orientação EXIF aplicada e demais metadados descartados; GIF vira primeiro quadro | WebP reduz de 30% a 50% sobre JPEG/PNG no mesmo tamanho; descartar metadados encolhe o arquivo e evita levar GPS para dentro do cofre. Perder animação é aceitável para capa/perfil |
-| D54 | `sharp` 0.35.5 como dependência de runtime do desktop, com binário nativo fora do `asar` | N-API é estável entre versões do Electron, há binário pré-compilado para linux-x64/arm64 e o decode cobre os cinco formatos aceitos. Alternativas descartadas: `jimp` 1.x não escreve WebP; canvas em janela oculta funciona sem dependência, mas adiciona janela, IPC extra e código próprio; `@napi-rs/image` é menos maduro em GIF e EXIF |
-| D55 | Imagens já gravadas no cofre não são migradas nesta rodada | Reencodar na abertura é operação destrutiva sobre dados do usuário, com ganho apenas retroativo; novas importações já nascem otimizadas e a reotimização pode virar comando explícito depois |
+| D1 | The product is a consumed-media log; initial media: films and books | Direct reading of the name, small MVP, immediate value |
+| D2 | MVP depth, 3–4 spec rounds | Empty repository; avoids over-engineering and still covers the irreversible doors |
+| D3 | Single user, PC, browser | Removes multi-tenancy and complex auth from the MVP |
+| D4 | Monorepo with web now and app later | Explicit user decision; requires a backend decoupled from the renderer |
+| D5 | Non-goals: app, multi-user, integrations, monetisation, AI | Each one is an irreversible door and does not block the success milestone |
+| D6 | Zero cost, solo, no external deadline | A personal MVP does not justify ops or recurring cost |
+| D7 | Only `localhost`, no authentication in the MVP | One user, one machine; auth trigger when exposing outside localhost |
+| D8 | No telemetry, analytics or third parties; logs without content | No data leaves the machine; LGPD by absence of a third party |
+| D9 | Export/import JSON through the interface in the MVP | It is the only irreversible loss; manual is cheaper than automation |
+| D10 | UI in pt-BR, code and commits in English, dates `dd/mm/aaaa` | i18n in the MVP is cost without a user |
+| D11 | Backend in Java + Spring; frontend in Angular | User decision |
+| D12 | Persistence via Spring Data JPA (Hibernate) | "The Spring ORM", chosen by the user |
+| D13 | Monorepo with two build ecosystems (Maven + npm) | Consequence of D11 |
+| D14 | Postgres in a container + JPA + Flyway | JPA is first-class over Postgres; SQLite would need a community dialect |
+| D15 | Generated OpenAPI contract (`springdoc`) + generated TS types | Single source between Java and TypeScript |
+| D16 | Maven as the backend build | Spring convention; little ceremony |
+| D17 | `apps/api`, `apps/web`, `contracts/`, Makefile and compose at the root | Native builds, no orchestrator |
+| D18 | Two containers: nginx + Spring with an `/api` proxy | User choice; same origin, no CORS |
+| D19 | Native desktop app + file vault (Obsidian model); sync out of scope | The only model coherent with "file vault"; sharing is the user's problem |
+| D20 | Statistics are a central requirement | They justify the app; Obsidian was discarded by the user |
+| D21 | Optional metadata per type in the same file | Strong validation on the fields that feed statistics |
+| D22 | Synchronisation out of scope | Explicit user decision |
+| D23 | Local SQLite database, not files per item | The Obsidian comparison was about the vault format, not Markdown; sync out of scope removes the reason for files |
+| D24 | Electron shell with Angular in the renderer | One language only, I/O through Node, E2E with Playwright, consistent webview |
+| D25 | Integer rating from 0 to 10 | The Figma design already uses that scale |
+| D26 | Images copied into the vault | Keeps the vault self-contained; URLs rot |
+| D27 | Statistics: items/month, pages/month, average rating, most-read publisher + chart | They derive from already modelled fields |
+| D28 | Database in a user-chosen folder (`consumed.db`) | Preserves the vault concept; trivial backup |
+| D29 | Search by title, author, publisher or director, without accents/case | Covers most cases without extra indexing |
+| D30 | Create and edit in a modal dialog | Keeps the grid context; fits the fields in two columns |
+| D31 | Vitest + Playwright (Electron) + 80% gate | Requirement of `.ai-instructions`; covers the IPC/SQLite boundary |
+| D32 | ESLint (Angular) + Prettier | The only one that analyses Angular templates, where most of the code is |
+| D33 | `electron-builder` | Less configuration for two targets |
+| D34 | GitHub Actions (`georgejrdev/Consumed`) | Remote confirmed in the repository |
+| D35 | Linux only (AppImage + deb) | The single user's system; Windows when there is a reason |
+| D42 | The year accepts BC as a negative integer (`-44` = 44 BC); zero is invalid | Books published before Christ exist; a negative integer preserves ordering and avoids an extra field |
+| D43 | Rating coloured by band in the detail screen | Quick reading of quality: 0–2 red, 3–5 orange, 6–8 yellow, 9–10 green; with no rating it stays neutral |
+| D44 | App version recorded in `<vault>/.consumed-meta.json` | Detects upgrade/downgrade and recommends a backup before opening a vault used by another version |
+| D45 | Migrations with `PRAGMA user_version`, automatic backup and future-schema blocking | Safe SQLite evolution without data loss; keeps the 3 most recent backups |
+| D46 | Navbar and every visible string in pt-BR (`INÍCIO`, `FILMES`, `LIVROS`, `ESTATÍSTICAS`), keeping uppercase and English routes | Coherence with the product language (D10); navigation was the last English residue |
+| D47 | Detail actions (`Voltar`, `Editar`, `Excluir`) below the notes block, `Voltar` included | Reading ends at the text; actions do not interrupt the metadata and the screen has a single predictable action line |
+| D48 | Banner and profile photo in the vault (`<vault>/imagens/`) with paths in the `setting` table (migration 2) | Self-contained vault and backup by copy; reuses the `media://vault/` protocol and the path confinement (D40); fixed-name or `userData` alternatives were discarded for rigidity and loss in backup |
+| D49 | Clicking the area opens the picker; remove on the hover/focus overlay; same formats as the cover and 10 MB limit; no cropping | Less visual noise than fixed buttons, accessible by keyboard; the limit avoids inflating the vault and the backup |
+| D50 | ~~`README.md` in pt-BR as the entry point and `README.en.md` in English, with cross links~~ **superseded by D56** | Product and user are pt-BR; English serves those who arrive through GitHub without demoting the main version |
+| D51 | Image optimisation applies to the profile **and** to item covers, with a single pipeline | Covers are the biggest offender (a 4K poster stored whole to display 350×518); both import points are already unique, so the extra reach costs little |
+| D52 | Resize to fit a maximum box of 2× the displayed size (cover 700×1036, banner 2280×500, photo 240×240), without upscaling, without cropping and preserving the aspect ratio | 2× keeps sharpness on retina screens; "fit inside" avoids automatic cropping, coherent with D49; the sizes derive from the already approved UI |
+| D53 | Output always WebP (quality 80), EXIF orientation applied and other metadata discarded; GIF becomes the first frame | WebP reduces 30% to 50% over JPEG/PNG at the same size; discarding metadata shrinks the file and avoids carrying GPS into the vault. Losing animation is acceptable for cover/profile |
+| D54 | `sharp` 0.35.5 as a runtime dependency of the desktop app, with the native binary outside the `asar` | N-API is stable across Electron versions, a prebuilt binary exists for linux-x64/arm64 and the decode covers the five accepted formats. Alternatives discarded: `jimp` 1.x does not write WebP; a canvas in a hidden window works without a dependency but adds a window, extra IPC and custom code; `@napi-rs/image` is less mature on GIF and EXIF |
+| D55 | Images already stored in the vault are not migrated in this round | Re-encoding on open is a destructive operation on user data, with only retrospective gain; new imports are born optimised and re-optimisation can become an explicit command later |
+| D56 | Single `README.md` at the root, in English, with the switcher on line 1; full guide in `docs/human_guide/{en,pt-BR}/` | The pack makes the root monolingual and localisation the guide's responsibility; two READMEs at the root create two sources of truth |
+| D57 | `docs/spec` written in English (`SPEC.md` and `Kickoff.md` translated, D-IDs and AC-IDs preserved) | `core/documentation.md` lists `docs/spec` among developer-facing documents; `pt-BR` is restricted to the `pt-BR` side of `human_guide` |
+| D58 | `docs/design/UI.md` absorbed by `docs/design/DESIGN.md` (`## Figma` + `## Decisions`) | The pack requires a single design log and forbids another `docs/` subfolder without an explicit request |
+| D59 | AGPL-3.0-or-later license: literal `LICENSE`, SPDX in the manifest, License section in the README and in both `human_guide` files | The pack's default license; declaring it in the manifest avoids divergence between file and metadata |
+| D60 | `ci.yml` (PR + push to `main`) and `release.yml` (`v*` tags), with jobs `Lint`, `Format`, `Type check`, `Test`, `Build`, `E2E` and `Package` | `core/ci-cd.md` requires the PR gate, release only from a tag and minimal permissions; today there is no pipeline |
+| D61 | Design deviations in `main.ts` (module state) and in `ItemInput` (validated primitives) recorded in `DESIGN.md`, without refactoring | `ComplexType` depends on the TypeScript language module, which is not installed; extracting the vault service would change the `main` boundary and require approval to edit tests |
+| D62 | `.env.example` with `CONSUMED_VAULT_DIR` and `CONSUMED_RENDERER_DIR`; `.gitignore` covers `.env` and `.env.*`, except `.env.example` | `core/environment.md` requires example and code in sync and `.env` never versioned |
 
-**D12 a D18 foram substituídas por D19** (ver Kickoff, Rodada 4). Elas descrevem a hipótese "servidor local em Docker", incompatível com sincronização por arquivo. D11 (Angular) sobrevive parcialmente: Angular permanece como frontend.
+**D12 to D18 were superseded by D19** (see Kickoff, Round 4). They describe the "local server in
+Docker" hypothesis, incompatible with file-based synchronisation. D11 (Angular) survives partially:
+Angular remains as the frontend.
 
-## 11. Riscos
+**D50 was superseded by D56** (see Kickoff, Round 15): the `.ai-instructions` pack requires a single
+README at the root, in English, and localisation in `docs/human_guide`.
 
-| Risco | Impacto | Mitigação |
+## 11. Risks
+
+| Risk | Impact | Mitigation |
 | --- | --- | --- |
-| Monorepo cedo demais gera tooling e cerimônia sem código | Médio | Workspace mínimo, sem pacote compartilhado até existir consumidor real |
-| Backend acoplado ao framework web bloquear o app futuro | Alto | Contrato HTTP explícito, independente do renderizador |
-| Escopo crescer para "todas as mídias" antes do MVP fechar | Médio | Modelo de dados com tipo extensível, UI limitada a filme/livro |
-| Uso pessoal virar multiusuário sem decisão | Médio | Gatilho declarado em D7: exposição fora de localhost exige auth antes do acesso |
-| Conflito causado por ferramenta externa de compartilhamento | Médio | Fora do escopo do app; o usuário copia/move o arquivo do banco por conta própria |
-| App mobile futuro precisa ser um segundo cliente do mesmo formato | Médio | Modelo de dados e contrato explícitos desde a v1; nenhuma lógica de sync no app |
-| Estatísticas definidas só depois de a UI existir | Médio | Fechar métricas na Rodada 7, antes do código |
-| Driver SQLite nativo exige rebuild por versão do Electron | Baixo | Avaliar `node:sqlite` embutido vs `better-sqlite3` + `electron-rebuild` |
-| Smart App Control no Windows 11 bloqueia app não assinado | Médio | Assinar o instalador ou documentar o passo manual de liberação |
-| Entrada de dados mais lenta que no Obsidian pronto | Médio | Medir contra o marco de sucesso (5 min para registrar e consultar) |
-| Capa, banner ou foto grande infla o cofre e o backup | Baixo | Redimensionar para 2× do tamanho exibido e gravar em WebP (D52/D53); limite de 10 MB como guarda de entrada |
-| Dependência nativa (`sharp`) quebrar empacotamento ou ABI do Electron | Médio | N-API com binário pré-compilado; `asarUnpack` junto do `better-sqlite3`; AC-59 exige `npm run package` validado |
-| Conversão falhar em imagem corrompida ou formato renomeado | Médio | Converter antes de gravar: erro em pt-BR, nada em `<cofre>/imagens/` e nenhuma chave em `setting` (AC-57) |
-| Imagens antigas do cofre continuarem grandes | Baixo | Aceito em D55; reotimização retroativa fica como pergunta aberta |
-| Arquivos órfãos ao trocar ou remover imagens de perfil | Médio | Apagar o arquivo anterior ao substituir/remover, com teste sobre a pasta do cofre |
-| Troca dos rótulos da navbar quebrar testes existentes | Baixo | Atualização intencional documentada; E2E cobre a navegação em pt-BR |
-| Banner e foto deixam de ser decorativos e criam controles com pouco contraste | Baixo | `aria-label` em pt-BR, foco visível e revisão visual dos controles |
-| Migração 2 falhar em cofre antigo | Médio | Lista append-only, backup automático antes da migração e `quick_check`, com teste de upgrade |
+| Monorepo too early creates tooling and ceremony without code | Medium | Minimal workspace, no shared package until a real consumer exists |
+| Backend coupled to the web framework blocks the future app | High | Explicit HTTP contract, independent of the renderer |
+| Scope growing to "all media" before the MVP closes | Medium | Data model with an extensible type, UI limited to film/book |
+| Personal use becoming multi-user without a decision | Medium | Trigger declared in D7: exposure outside localhost requires auth before access |
+| Conflict caused by an external sharing tool | Medium | Out of the app's scope; the user copies/moves the database file on their own |
+| A future mobile app needs to be a second client of the same format | Medium | Data model and contract explicit from v1; no sync logic in the app |
+| Statistics defined only after the UI exists | Medium | Close the metrics in Round 7, before the code |
+| Native SQLite driver requires a rebuild per Electron version | Low | Evaluate the bundled `node:sqlite` vs `better-sqlite3` + `electron-rebuild` |
+| Smart App Control on Windows 11 blocks unsigned apps | Medium | Sign the installer or document the manual release step |
+| Data entry slower than in a ready-made Obsidian | Medium | Measure against the success milestone (5 min to record and query) |
+| A large cover, banner or photo inflates the vault and the backup | Low | Resize to 2× the displayed size and store as WebP (D52/D53); 10 MB limit as an input guard |
+| Native dependency (`sharp`) breaking packaging or the Electron ABI | Medium | N-API with a prebuilt binary; `asarUnpack` alongside `better-sqlite3`; AC-59 requires `npm run package` validated |
+| Conversion failing on a corrupt or renamed image | Medium | Convert before writing: pt-BR error, nothing in `<vault>/imagens/` and no key in `setting` (AC-57) |
+| Old vault images staying large | Low | Accepted in D55; retrospective re-optimisation stays an open question |
+| Orphan files when replacing or removing profile images | Medium | Delete the previous file when replacing/removing, with a test over the vault folder |
+| Changing the navbar labels breaking existing tests | Low | Intentional documented update; E2E covers navigation in pt-BR |
+| Banner and photo stop being decorative and create low-contrast controls | Low | pt-BR `aria-label`, visible focus and visual review of the controls |
+| Migration 2 failing on an old vault | Medium | Append-only list, automatic backup before the migration and `quick_check`, with an upgrade test |
+| `LICENSE` diverging from the pack template | High | Compare byte by byte with `.ai-instructions/core/LICENSE.md`; any difference is a defect (D59) |
+| `en`/`pt-BR` parity breaking in the README migration | Medium | Parity checklist: every file in `en/` has a counterpart with the same relative path (AC-61) |
+| A CI job diverging from the branch-protection required check | Medium | Names fixed in D60; renaming or creating a job requires warning the user |
+| The Electron E2E failing on the Linux runner for lack of a display | Medium | The `E2E` job runs under `xvfb-run`; validate on the first execution |
+| The SPEC translation diverging from the approved content | Medium | D-IDs and AC-IDs preserved in the translation; cross review before merge (D57) |
 
-## 12. Perguntas abertas
+## 12. Open questions
 
-- [ ] Formato do arquivo por item: **resolvido** — banco SQLite local (D23)
-- [ ] Shell nativo: **resolvido** — Electron 45.2.3 (D24)
-- [ ] Painel lateral da Home: deixado em branco pelo usuário, sem decisão — o MVP não reserva espaço nem inventa conteúdo
-- [ ] Driver SQLite: `better-sqlite3` + rebuild vs `node:sqlite` — antes do código
-- [ ] Medição de "páginas por período": hoje AC-18 usa a data de consumo; rateio por intervalo fica para depois
-- [ ] Reconsumo: um registro por evento vs por obra — adiada
-- [ ] Caminho para o app mobile futuro — depois do MVP
-- [ ] Recorte/reenquadramento manual de banner e foto — **adiado**; o MVP usa `object-fit: cover`
-- [ ] Reotimizar retroativamente as imagens já gravadas no cofre (comando explícito com backup) — adiado em D55
-- [ ] Múltiplos perfis ou usuários — fora de escopo (D3)
+- [ ] File format per item: **resolved** — local SQLite database (D23)
+- [ ] Native shell: **resolved** — Electron 45.2.3 (D24)
+- [ ] Home side panel: left blank by the user, no decision — the MVP reserves no space and invents no
+  content
+- [ ] SQLite driver: `better-sqlite3` + rebuild vs `node:sqlite` — before the code
+- [ ] Measuring "pages per period": today AC-18 uses the consumption date; apportioning by interval
+  comes later
+- [ ] Reconsumption: one record per event vs per work — deferred
+- [ ] Path to the future mobile app — after the MVP
+- [ ] Manual crop/reframe of banner and photo — **deferred**; the MVP uses `object-fit: cover`
+- [ ] Retrospectively re-optimising the images already stored in the vault (explicit command with
+  backup) — deferred in D55
+- [ ] Multiple profiles or users — out of scope (D3)
+- [ ] Installing the pack's TypeScript language module — pending; it defines the `ComplexType`
+  contract used by D61
+- [ ] Refactoring `main.ts` to inject the vault service instead of module state — deferred by D61;
+  requires approval to edit existing tests
+- [ ] Registering the D60 job names as required checks in the branch protection — configuration
+  external to the repository, done after the first green run
 
 ## 13. Change log
 
-| Data | Mudança | Motivo |
+| Date | Change | Reason |
 | --- | --- | --- |
-| 2026-11-10 | Criação inicial a partir da Rodada 0 | Enquadramento do produto e não-objetivos |
-| 2026-11-10 | Rodada 1: custo, rede/auth, privacidade, backup, idioma | Restrições fechadas; offline adiado por dependência de infraestrutura |
-| 2026-11-10 | Rodada 2: stack Java/Spring + Angular, Postgres, OpenAPI, Maven, dois containers | Decisão do usuário; substitui a recomendação TypeScript e a resposta SQLite |
-| 2026-11-10 | Rodada 4: pivot para app nativo + cofre de arquivos; D12–D18 descartadas | Requisito de sincronização por arquivo (Syncthing) é incompatível com servidor e banco |
-| 2026-11-10 | Rodada 5: estatísticas centrais (D20), campos por tipo (D21), sync fora do escopo (D22) | Decisão do usuário; sync deixa de ser responsabilidade do app |
-| 2026-11-10 | Rodada 6: banco SQLite local (D23), Electron (D24), telas do Figma | Correção do usuário: Obsidian era referência de cofre, não de formato; UI definida em arquivo Figma |
-| 2026-11-10 | Rodada 7: nota 0–10, imagens locais, métricas de estatística, pasta do cofre, busca | Decisões do usuário a partir do Figma |
-| 2026-11-10 | Rodada 8: modal de cadastro, testes, lint, empacotamento, CI, alvo Linux; critérios de aceite escritos | Última rodada de decisões; SPEC pronto para aprovação |
-| 2026-11-10 | **Aprovado pelo usuário** | Fronteira de decisões vazia; pendências declaradas |
-| 2026-11-11 | Rodada 12: ano a.C. (D42), nota colorida (D43), versão no cofre (D44), migrações (D45); AC-35 a AC-39 | Uso real encontrou livros anteriores a Cristo e necessidade de evolução segura do banco |
-| 2026-11-11 | Rodada 13: UI toda em pt-BR (D46), ações abaixo das observações (D47), banner e foto no cofre (D48), interação e limites (D49), README bilíngue (D50); AC-40 a AC-51 | Quatro ajustes pedidos após o uso: inglês residual na navbar, ações cortando a leitura, imagens de perfil decorativas e README só em português |
-| 2026-11-11 | **Revisão da Rodada 13 aprovada pelo usuário** | Fronteira de decisões vazia; adiados declarados (recorte de imagens e múltiplos perfis) |
-| 2026-11-11 | Rodada 14: otimização de imagens — perfil e capas (D51), caixas 2× sem ampliar nem recortar (D52), WebP com metadados descartados (D53), `sharp` (D54), sem migrar legado (D55); AC-52 a AC-60 | Uso real levantou acúmulo de imagens 4K no cofre; o import copiava o arquivo inteiro para exibir 350×518 |
+| 2026-11-10 | Initial creation from Round 0 | Product framing and non-goals |
+| 2026-11-10 | Round 1: cost, network/auth, privacy, backup, language | Constraints closed; offline deferred due to infrastructure dependency |
+| 2026-11-10 | Round 2: Java/Spring + Angular stack, Postgres, OpenAPI, Maven, two containers | User decision; replaces the TypeScript recommendation and the SQLite answer |
+| 2026-11-10 | Round 4: pivot to native app + file vault; D12–D18 discarded | The file-based synchronisation requirement (Syncthing) is incompatible with a server and a database |
+| 2026-11-10 | Round 5: statistics as central (D20), fields per type (D21), sync out of scope (D22) | User decision; sync stops being the app's responsibility |
+| 2026-11-10 | Round 6: local SQLite database (D23), Electron (D24), Figma screens | User correction: Obsidian was a vault reference, not a format; UI defined in a Figma file |
+| 2026-11-10 | Round 7: 0–10 rating, local images, statistic metrics, vault folder, search | User decisions from the Figma |
+| 2026-11-10 | Round 8: create modal, tests, lint, packaging, CI, Linux target; acceptance criteria written | Last decision round; SPEC ready for approval |
+| 2026-11-10 | **Approved by the user** | Empty decision frontier; pending items declared |
+| 2026-11-11 | Round 12: BC year (D42), coloured rating (D43), version in the vault (D44), migrations (D45); AC-35 to AC-39 | Real use found books from before Christ and the need for safe database evolution |
+| 2026-11-11 | Round 13: whole UI in pt-BR (D46), actions below the notes (D47), banner and photo in the vault (D48), interaction and limits (D49), bilingual README (D50); AC-40 to AC-51 | Four adjustments requested after use: residual English in the navbar, actions cutting the reading flow, decorative profile images and a Portuguese-only README |
+| 2026-11-11 | **Round 13 revision approved by the user** | Empty decision frontier; declared deferrals (image cropping and multiple profiles) |
+| 2026-11-11 | Round 14: image optimisation — profile and covers (D51), 2× boxes without upscaling or cropping (D52), WebP with metadata discarded (D53), `sharp` (D54), no legacy migration (D55); AC-52 to AC-60 | Real use surfaced 4K images accumulating in the vault; the import copied the whole file to display 350×518 |
+| 2026-12-01 | Round 15: `.ai-instructions` v2.0.0 pack replaces `.ia-instructions`; single English README (D56, supersedes D50), `docs/spec` in English (D57), `DESIGN.md` absorbs `UI.md` (D58), AGPL-3.0-or-later (D59), `ci.yml` + `release.yml` (D60), design deviations recorded (D61), `.env.example` (D62); R15 and AC-50 rewritten, AC-61 to AC-69 | Compliance sweep requested by the user; the installed pack changed the documentation, license, environment and CI rules |
+| 2026-12-01 | **Round 15 compliance approved by the user** | Contract changes explicitly approved: README/D50, `docs/spec` language, license, workflows and the handling of the design deviations |
+| 2026-12-01 | Round 15 executed and verified: `LICENSE`, English `README.md`, `docs/human_guide/{en,pt-BR}/`, `DESIGN.md`, `.env.example`, `.gitignore`, `.prettierignore`, `ci.yml` + `release.yml`, `license` in four manifests, `typecheck` script, `docs/spec` in English; AC-61 to AC-69 checked | Execution of the approved plan; `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test`, `npm run build` and `npm run e2e` green, `aii check` ok |
+
+## 14. Compliance with the `.ai-instructions` pack (Round 15)
+
+This section is the approved execution plan. It does not change the product: it changes how the
+repository is documented, licensed and validated. The decisions are D56–D62 and the detail is in
+`Kickoff.md`.
+
+### 14.1 Deliverables
+
+| Action | Path | Source |
+| --- | --- | --- |
+| create | `LICENSE` | byte-for-byte copy of `.ai-instructions/core/LICENSE.md` |
+| rewrite | `README.md` | content of `old_README.en.md`, with the switcher on line 1 |
+| create | `docs/human_guide/en/README.md` | entry point and index of the English side |
+| create | `docs/human_guide/en/installation.md` | requirements, install, development, vault, `.env.example` |
+| create | `docs/human_guide/en/usage.md` | screens, data, images, scripts, tests, license |
+| create | `docs/human_guide/pt-BR/{README,installation,usage}.md` | mirrored translation of the three files above |
+| create | `docs/design/DESIGN.md` | `## Figma` (table + visual reference from `UI.md`) and `## Decisions` (`D-01`, `D-02`) |
+| create | `.env.example` | `CONSUMED_VAULT_DIR`, `CONSUMED_RENDERER_DIR` |
+| create | `.github/workflows/ci.yml` | PR and `main` gate |
+| create | `.github/workflows/release.yml` | release from a `v*` tag |
+| change | `.gitignore` | `.env`, `.env.*`, `!.env.example` |
+| change | `.prettierignore` | `.ai-instructions`, `AGENTS.md` and `CLAUDE.md` excluded: the pack is verified by hash and the two generated files carry a managed block |
+| change | `package.json` (root and three workspaces) | `"license": "AGPL-3.0-or-later"` |
+| change | `package.json` (root) | `typecheck` script |
+| change | `docs/spec/SPEC.md`, `docs/spec/Kickoff.md` | translation to English |
+| delete | `old_README.md`, `old_README.en.md` | old material already reused |
+| delete | `docs/design/UI.md` | absorbed by `DESIGN.md` |
+| delete | `apps/web/README.md` | Angular CLI boilerplate with commands that do not exist |
+
+### 14.2 Acceptance criteria
+
+- [x] **AC-61:** `LICENSE` at the root is byte for byte identical to
+  `.ai-instructions/core/LICENSE.md`; it is the only license file in the repository; no source file
+  gained an SPDX header.
+- [x] **AC-62:** `package.json` root and the three workspaces declare
+  `"license": "AGPL-3.0-or-later"`; the English README and both `human_guide/README.md` files have
+  the License section with a relative link to `LICENSE` and the license name without diverging from
+  the file.
+- [x] **AC-63:** The root has exactly one `README.md`, in English, with
+  `English | [Português](docs/human_guide/pt-BR/README.md)` on line 1 and the title on line 3;
+  `old_README.md`, `old_README.en.md` and `apps/web/README.md` do not exist; no localized README at
+  the root.
+- [x] **AC-64:** `docs/human_guide/en/` and `docs/human_guide/pt-BR/` exist with `README.md`,
+  `installation.md` and `usage.md`; every file has a counterpart with the same relative path; the
+  heading order and code blocks are equivalent; both `README.md` files start with the reciprocal
+  switcher; every relative link resolves from the file that contains it.
+- [x] **AC-65:** `docs/design/DESIGN.md` has exactly two top-level sections, `## Figma` and
+  `## Decisions`, in that order; the Figma table records the link
+  `https://www.figma.com/design/9DQhGphfeBrbPN3KTEPP71/Consumed` with status `active`; the visual
+  reference (tokens, grid, screens, form) is preserved as a subsection of `## Figma`; the D61
+  deviations are recorded as numbered decisions with Date, Status, Context, Decision, Rationale and
+  Alternatives; `docs/design/UI.md` does not exist.
+- [x] **AC-66:** `docs/spec/SPEC.md` and `docs/spec/Kickoff.md` are in English, preserving every
+  D-ID, AC-ID and the history of Rounds 0–15; no repository document cites `.ia-instructions`; no
+  command, path, identifier or environment variable was translated.
+- [x] **AC-67:** `.gitignore` covers `.env` and `.env.*` except `.env.example`; `.env.example` lists
+  `CONSUMED_VAULT_DIR` and `CONSUMED_RENDERER_DIR` with a placeholder and no real value; every key
+  read by the code appears in the example and every key in the example is read by the code.
+- [x] **AC-68:** `.github/workflows/ci.yml` runs on `pull_request` and on `push` to `main`, declares
+  `permissions: contents: read`, `concurrency` with `cancel-in-progress: true` and
+  `timeout-minutes` per job, installs with a frozen lockfile and runs, in this order, `Lint`,
+  `Format`, `Type check`, `Test` (with coverage and the 80% gate) and `Build`, plus `E2E` under
+  `xvfb-run`; every step calls a `package.json` script, none reimplements the command.
+  `.github/workflows/release.yml` runs only on `v*` tags, validates the tag against the root
+  `package.json` version, grants `contents: write` only to the publish job and uploads the AppImage
+  with `if-no-files-found: error`.
+- [x] **AC-69:** `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test`,
+  `npm run build` and `npm run e2e` pass locally with the same commands CI calls; no existing test
+  was edited.
