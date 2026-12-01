@@ -10,6 +10,7 @@
     "lint": "eslint ."
   },
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "packageManager": "npm@11.19.1",
   "dependencies": {
     "@angular/common": "22.2.5",
