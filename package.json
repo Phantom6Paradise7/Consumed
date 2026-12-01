@@ -13,6 +13,7 @@
     "test": "npm run test --workspace @consumed/contract && npm run test --workspace @consumed/desktop && npm run test --workspace @consumed/web",
     "test:coverage": "npm run test",
     "lint": "eslint .",
+    "typecheck": "npm run build --workspace @consumed/contract && tsc -p packages/contract/tsconfig.json --noEmit && tsc -p apps/desktop/tsconfig.json --noEmit && tsc -p apps/web/tsconfig.app.json --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "npm run build && playwright test",
