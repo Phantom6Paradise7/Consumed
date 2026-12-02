@@ -126,30 +126,48 @@ describe('Statistics', () => {
     expect(host(fixture).textContent).toContain('ESTATÍSTICAS');
   });
 
-  it('should show the calculated values in the cards', async () => {
+  it('should show independent film and book cards', async () => {
     const items = [
-      makeItem({ id: 'a', type: 'filme', consumed_on: '2026-01-05', rating: 8 }),
+      makeItem({
+        id: 'a',
+        type: 'filme',
+        consumed_on: '2026-01-05',
+        rating: 8,
+        genre: 'Drama',
+        director: ['Ana'],
+      }),
       makeItem({
         id: 'b',
+        type: 'filme',
+        consumed_on: '2026-01-10',
+        rating: 10,
+        genre: 'Drama',
+        director: ['Bia'],
+      }),
+      makeItem({
+        id: 'c',
         type: 'livro',
+        reading_status: 'lido',
         consumed_on: '2026-01-20',
         pages: 100,
         rating: 9,
         publisher: 'Alpha',
       }),
       makeItem({
-        id: 'c',
+        id: 'd',
         type: 'livro',
+        reading_status: 'lido',
         consumed_on: '2026-02-10',
         pages: 50,
         rating: 9,
-        publisher: 'Beta',
+        publisher: 'Alpha',
       }),
       makeItem({
-        id: 'd',
+        id: 'e',
         type: 'livro',
+        reading_status: 'lendo',
         consumed_on: '2026-03-01',
-        publisher: 'Alpha',
+        publisher: 'Beta',
       }),
     ];
     const fixture = await setup(
@@ -157,11 +175,68 @@ describe('Statistics', () => {
       2026,
     );
 
-    expect(cardValues(fixture)).toEqual(['4', '150', '8,7', 'Alpha']);
+    expect(cardValues(fixture)).toEqual(['2', '9,0', 'Drama', 'Ana', '2', '150', '9,0', 'Alpha']);
+
+    const headings = Array.from(
+      host(fixture).querySelectorAll<HTMLElement>('.type-section h2'),
+    ).map((element) => (element.textContent ?? '').trim());
+
+    expect(headings).toEqual(['FILMES', 'LIVROS']);
+    expect(host(fixture).textContent).not.toContain('Itens');
+    expect(host(fixture).querySelectorAll('.type-section')).toHaveLength(2);
+    expect(host(fixture).querySelectorAll('.chart')).toHaveLength(2);
     expect(host(fixture).querySelectorAll('.bar')).toHaveLength(3);
-    expect(host(fixture).querySelector('.chart')?.getAttribute('aria-label')).toContain(
-      'Itens por mês em 2026',
+
+    const labels = Array.from(host(fixture).querySelectorAll('.chart')).map((chart) =>
+      chart.getAttribute('aria-label'),
     );
+
+    expect(labels[0]).toContain('Filmes por mês em 2026');
+    expect(labels[1]).toContain('Livros por mês em 2026');
+  });
+
+  it('should show an empty state only for the section without data', async () => {
+    const items = [makeItem({ id: 'a', type: 'filme', consumed_on: '2026-01-05' })];
+    const fixture = await setup(
+      bridgeWith(async () => ({ ok: true, value: items })),
+      2026,
+    );
+
+    expect(host(fixture).textContent).toContain('Nenhum livro neste período.');
+    expect(host(fixture).textContent).not.toContain('Nenhum filme neste período.');
+    expect(host(fixture).textContent).not.toContain('Nenhum dado registrado ainda.');
+    expect(host(fixture).querySelectorAll('.chart')).toHaveLength(1);
+  });
+
+  it('should apply the selected year to both sections', async () => {
+    const items = [
+      makeItem({ id: 'f2026', type: 'filme', consumed_on: '2026-01-05' }),
+      makeItem({
+        id: 'b2025',
+        type: 'livro',
+        reading_status: 'lido',
+        consumed_on: '2025-06-05',
+      }),
+    ];
+    const fixture = await setup(
+      bridgeWith(async () => ({ ok: true, value: items })),
+      2026,
+    );
+    const select = host(fixture).querySelector<HTMLSelectElement>('#statistics-period');
+
+    expect(host(fixture).textContent).not.toContain('Nenhum filme neste período.');
+    expect(host(fixture).textContent).toContain('Nenhum livro neste período.');
+
+    if (select === null) {
+      throw new Error('Select de período não encontrado.');
+    }
+
+    select.value = '2025';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle(fixture);
+
+    expect(host(fixture).textContent).toContain('Nenhum filme neste período.');
+    expect(host(fixture).textContent).not.toContain('Nenhum livro neste período.');
   });
 
   it('should show the empty state when there are no items', async () => {

@@ -49,7 +49,8 @@ describe('validateItemInput', () => {
         publisher: 'Companhia das Letras',
         pages: 500,
         isbn: '978-85-359-0145-8',
-        director: 'Fernando Meirelles',
+        genre: 'Crime',
+        director: ['Fernando Meirelles'],
         runtime_min: 130,
         screenplay_by: ['Bráulio Mantovani'],
         produced_by: ['Andrea Barata Ribeiro'],
@@ -253,6 +254,46 @@ describe('validateItemInput', () => {
         });
 
         expect(value.author).toEqual(['Autora Única']);
+      });
+
+      it('should read a legacy single director string as a one-item list', () => {
+        const value = expectValid({
+          type: 'filme',
+          title: 'Filme',
+          consumed_on: '2024-01-01',
+          director: '  Ridley Scott  ',
+        });
+
+        expect(value.director).toEqual(['Ridley Scott']);
+      });
+
+      it('should trim, deduplicate and drop empty director entries', () => {
+        const value = expectValid({
+          type: 'filme',
+          title: 'Filme',
+          consumed_on: '2024-01-01',
+          director: [' Ana ', 'Ana', '', 'Bia'],
+        });
+
+        expect(value.director).toEqual(['Ana', 'Bia']);
+      });
+
+      it('should accept a genre and omit it when it is empty', () => {
+        const withGenre = expectValid({
+          type: 'filme',
+          title: 'Filme',
+          consumed_on: '2024-01-01',
+          genre: 'Documentário',
+        });
+        const withoutGenre = expectValid({
+          type: 'filme',
+          title: 'Filme',
+          consumed_on: '2024-01-01',
+          genre: '   ',
+        });
+
+        expect(withGenre.genre).toBe('Documentário');
+        expect(withoutGenre.genre).toBeUndefined();
       });
     });
     it('should reject a non-object input when it cannot be interpreted as an item', () => {

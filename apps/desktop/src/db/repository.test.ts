@@ -21,7 +21,8 @@ const FULL_INPUT: ItemInput = {
   publisher: 'Companhia das Letras',
   pages: 500,
   isbn: '978-85-359-0145-8',
-  director: 'Fernando Meirelles',
+  genre: 'Crime',
+  director: ['Fernando Meirelles'],
   runtime_min: 130,
   screenplay_by: ['Bráulio Mantovani'],
   produced_by: ['Andrea Barata Ribeiro'],
@@ -78,7 +79,8 @@ describe('ItemRepository', () => {
       expect(loaded).toEqual(created);
       expect(created.title).toBe(FULL_INPUT.title);
       expect(created.author).toEqual(FULL_INPUT.author);
-      expect(created.director).toBe(FULL_INPUT.director);
+      expect(created.director).toEqual(FULL_INPUT.director);
+      expect(created.genre).toBe(FULL_INPUT.genre);
       expect(created.rating).toBe(10);
       expect(created.pages).toBe(500);
       expect(created.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
@@ -134,6 +136,46 @@ describe('ItemRepository', () => {
 
       expect(repo.list({ q: 'ILHA' }).map((item) => item.title)).toEqual(['A Ilha Misteriosa']);
       expect(repo.list({ q: 'jose' }).map((item) => item.title)).toEqual(['A Ilha Misteriosa']);
+    });
+
+    it('should find films by genre and by any director when q is provided', () => {
+      const repo = openRepository();
+      repo.create(
+        validInput({
+          type: 'filme',
+          title: 'Documentário',
+          genre: 'Documentário',
+          director: ['Ana Lima', 'Beto Souza'],
+        }),
+      );
+      repo.create(validInput({ type: 'filme', title: 'Outro filme', genre: 'Drama' }));
+
+      expect(repo.list({ q: 'documentario' }).map((item) => item.title)).toEqual(['Documentário']);
+      expect(repo.list({ q: 'beto' }).map((item) => item.title)).toEqual(['Documentário']);
+    });
+
+    it('should read a legacy plain-text director as a one-item list', () => {
+      const repo = openRepository();
+      const db = new Database(join(tempDir, 'consumed.db'));
+
+      try {
+        db.prepare(
+          `INSERT INTO item (id, type, title, consumed_on, director, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        ).run(
+          'legacy-director',
+          'filme',
+          'Filme legado',
+          '2024-01-01',
+          'Ridley Scott',
+          '2024-01-01T00:00:00.000Z',
+          '2024-01-01T00:00:00.000Z',
+        );
+      } finally {
+        db.close();
+      }
+
+      expect(repo.get('legacy-director')?.director).toEqual(['Ridley Scott']);
     });
 
     it('should remove the item and return null from get when delete succeeds', () => {
@@ -271,7 +313,7 @@ describe('ItemRepository', () => {
       expect(repo.get('legacy-1')?.reading_status).toBe('lendo');
     });
 
-    it('should create setting, back up and set version 2 when opening a v1 vault', () => {
+    it('should create setting, back up and migrate a v1 vault to the latest version', () => {
       const dbPath = createV1Database();
       const repo = new ItemRepository(dbPath);
       repository = repo;
@@ -284,10 +326,101 @@ describe('ItemRepository', () => {
       const db = new Database(dbPath);
 
       try {
-        expect(db.pragma('user_version', { simple: true })).toBe(2);
+        expect(db.pragma('user_version', { simple: true })).toBe(LATEST_SCHEMA_VERSION);
       } finally {
         db.close();
       }
+    });
+
+    it('should add genre, back up and keep legacy director text when upgrading a v2 vault', () => {
+      const dbPath = join(tempDir, 'consumed.db');
+      const legacy = new Database(dbPath);
+
+      legacy.exec(SCHEMA_SQL);
+      legacy.exec('ALTER TABLE item DROP COLUMN genre');
+      legacy
+        .prepare(
+          `INSERT INTO item (id, type, title, consumed_on, director, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          'legacy-film',
+          'filme',
+          'Filme antigo',
+          '2025-01-01',
+          'Ridley Scott',
+          CREATED_AT,
+          CREATED_AT,
+        );
+      legacy.pragma('user_version = 2');
+      legacy.close();
+
+      const repo = new ItemRepository(dbPath);
+      repository = repo;
+      repo.migrate();
+
+      expect(repo.get('legacy-film')?.genre).toBeUndefined();
+      expect(repo.get('legacy-film')?.director).toEqual(['Ridley Scott']);
+      expect(readdirSync(join(tempDir, 'backups'))).toHaveLength(1);
+
+      const db = new Database(dbPath);
+
+      try {
+        expect(db.pragma('user_version', { simple: true })).toBe(LATEST_SCHEMA_VERSION);
+        const columns = db.prepare('PRAGMA table_info(item)').all() as { name: string }[];
+        expect(columns.some((column) => column.name === 'genre')).toBe(true);
+      } finally {
+        db.close();
+      }
+    });
+
+    it('should let a legacy film without genre be edited to add one without losing data', () => {
+      const dbPath = join(tempDir, 'consumed.db');
+      const legacy = new Database(dbPath);
+
+      legacy.exec(SCHEMA_SQL);
+      legacy.exec('ALTER TABLE item DROP COLUMN genre');
+      legacy
+        .prepare(
+          `INSERT INTO item (id, type, title, rating, consumed_on, director, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          'legacy-edit',
+          'filme',
+          'Filme antigo',
+          8,
+          '2024-03-02',
+          'Ridley Scott',
+          CREATED_AT,
+          CREATED_AT,
+        );
+      legacy.pragma('user_version = 2');
+      legacy.close();
+
+      const repo = new ItemRepository(dbPath);
+      repository = repo;
+      repo.migrate();
+
+      expect(repo.get('legacy-edit')?.genre).toBeUndefined();
+
+      const updated = repo.update('legacy-edit', {
+        type: 'filme',
+        title: 'Filme antigo',
+        rating: 8,
+        consumed_on: '2024-03-02',
+        director: ['Ridley Scott'],
+        genre: 'Ficção científica',
+      });
+
+      expect(updated.ok).toBe(true);
+
+      const after = repo.get('legacy-edit');
+
+      expect(after?.genre).toBe('Ficção científica');
+      expect(after?.director).toEqual(['Ridley Scott']);
+      expect(after?.title).toBe('Filme antigo');
+      expect(after?.rating).toBe(8);
     });
 
     it('should not repeat the backup when an already migrated vault is opened again', () => {
@@ -477,6 +610,23 @@ describe('ItemRepository', () => {
       expect(suggestions.authors).toEqual(['Ana', 'Bia']);
       expect(suggestions.publishers).toEqual(['Alfa', 'Zeta']);
       expect(suggestions.languages).toEqual(['Português']);
+    });
+
+    it('should collect director suggestions from every list entry', () => {
+      const repo = openRepository();
+      repo.create(
+        validInput({
+          type: 'filme',
+          title: 'A',
+          director: ['Ana', 'Bia'],
+          consumed_on: '2024-01-01',
+        }),
+      );
+      repo.create(
+        validInput({ type: 'filme', title: 'B', director: ['Ana'], consumed_on: '2024-01-02' }),
+      );
+
+      expect(repo.suggestions('filme').directors).toEqual(['Ana', 'Bia']);
     });
   });
 });

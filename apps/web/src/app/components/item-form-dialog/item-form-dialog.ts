@@ -31,12 +31,39 @@ interface ItemForm {
   started_on: FormControl<string>;
   finished_on: FormControl<string>;
   reading_status: FormControl<ReadingStatus>;
-  director: FormControl<string>;
+  genre: FormControl<string>;
+  genre_custom: FormControl<string>;
+  director: FormControl<string[]>;
   runtime_min: FormControl<number | null>;
   screenplay_by: FormControl<string[]>;
   produced_by: FormControl<string[]>;
   distributed_by: FormControl<string[]>;
 }
+
+const GENRES = [
+  'Ação',
+  'Animação',
+  'Aventura',
+  'Biografia',
+  'Comédia',
+  'Crime',
+  'Documentário',
+  'Drama',
+  'Família',
+  'Fantasia',
+  'Ficção científica',
+  'Guerra',
+  'História',
+  'Musical',
+  'Mistério',
+  'Policial',
+  'Romance',
+  'Suspense',
+  'Terror',
+  'Faroeste',
+] as const;
+
+const OTHER_GENRE = 'Outro';
 
 function emptySuggestions(): ItemSuggestions {
   return {
@@ -57,6 +84,24 @@ function todayIso(): string {
   const day = String(now.getDate()).padStart(2, '0');
 
   return `${year}-${month}-${day}`;
+}
+
+function isKnownGenre(value: string): value is (typeof GENRES)[number] {
+  return (GENRES as readonly string[]).includes(value);
+}
+
+function initialGenre(value: string | undefined): { genre: string; custom: string } {
+  const trimmed = value?.trim() ?? '';
+
+  if (trimmed === '') {
+    return { genre: '', custom: '' };
+  }
+
+  if (isKnownGenre(trimmed)) {
+    return { genre: trimmed, custom: '' };
+  }
+
+  return { genre: OTHER_GENRE, custom: trimmed };
 }
 
 @Component({
@@ -90,10 +135,13 @@ export class ItemFormDialog implements OnInit, AfterViewInit {
     this.item() === null ? 'Novo item' : 'Editar item',
   );
   protected readonly ratings = Array.from({ length: 11 }, (_, index) => index);
+  protected readonly genres = GENRES;
+  protected readonly otherGenre = OTHER_GENRE;
 
   ngOnInit(): void {
     const current = this.item();
     const initialType = current?.type ?? this.defaultType();
+    const genre = initialGenre(current?.genre);
 
     this.form = this.fb.group<ItemForm>({
       type: this.fb.nonNullable.control<MediaType>(initialType),
@@ -112,7 +160,9 @@ export class ItemFormDialog implements OnInit, AfterViewInit {
       started_on: this.fb.nonNullable.control(current?.started_on ?? ''),
       finished_on: this.fb.nonNullable.control(current?.finished_on ?? ''),
       reading_status: this.fb.nonNullable.control<ReadingStatus>(current?.reading_status ?? 'lido'),
-      director: this.fb.nonNullable.control(current?.director ?? ''),
+      genre: this.fb.nonNullable.control(genre.genre),
+      genre_custom: this.fb.nonNullable.control(genre.custom),
+      director: this.fb.nonNullable.control<string[]>(current?.director ?? []),
       runtime_min: this.fb.control<number | null>(current?.runtime_min ?? null),
       screenplay_by: this.fb.nonNullable.control<string[]>(current?.screenplay_by ?? []),
       produced_by: this.fb.nonNullable.control<string[]>(current?.produced_by ?? []),
@@ -243,7 +293,12 @@ export class ItemFormDialog implements OnInit, AfterViewInit {
       input.reading_status = value.reading_status;
     } else {
       input.consumed_on = value.consumed_on;
-      this.assignText(input, 'director', value.director);
+      this.assignText(
+        input,
+        'genre',
+        value.genre === OTHER_GENRE ? value.genre_custom : value.genre,
+      );
+      this.assignNames(input, 'director', value.director);
       if (value.runtime_min !== null) {
         input.runtime_min = value.runtime_min;
       }
@@ -263,7 +318,7 @@ export class ItemFormDialog implements OnInit, AfterViewInit {
 
   private assignText(
     input: ItemInput,
-    field: 'language' | 'notes' | 'publisher' | 'isbn' | 'started_on' | 'finished_on' | 'director',
+    field: 'language' | 'notes' | 'publisher' | 'isbn' | 'started_on' | 'finished_on' | 'genre',
     value: string,
   ): void {
     const trimmed = value.trim();
@@ -275,7 +330,7 @@ export class ItemFormDialog implements OnInit, AfterViewInit {
 
   private assignNames(
     input: ItemInput,
-    field: 'author' | 'screenplay_by' | 'produced_by' | 'distributed_by',
+    field: 'author' | 'screenplay_by' | 'produced_by' | 'distributed_by' | 'director',
     value: string[],
   ): void {
     const names = value.map((name) => name.trim()).filter((name) => name !== '');

@@ -86,7 +86,6 @@ h1 {
 
 .rating-row {
   display: flex;
-  gap: 48px;
   align-items: center;
 }
 
@@ -120,11 +119,6 @@ h1 {
 .rating-top {
   color: #fff;
   background: var(--rating-top);
-}
-
-.dates {
-  display: flex;
-  flex-direction: column;
 }
 
 .notes {

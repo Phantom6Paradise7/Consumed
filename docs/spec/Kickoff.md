@@ -1,7 +1,7 @@
 # Kickoff — Consumed
 
 **Started:** 2026-11-10
-**Status:** complete — Round 13 approved on 2026-11-11; Round 15 compliance approved on 2026-12-01
+**Status:** complete — Round 16 approved on 2026-12-01 (Rounds 16A–16D)
 
 ## Repository context (verified before the first question)
 
@@ -1121,3 +1121,357 @@ repository (`build`), starting from this section and from §14 of `SPEC.md`.
 
 **Resolved:** the execution was carried out in this same change set by an agent with repository write
 access; this note is kept as a record of the block found during the spec round.
+
+---
+
+## Round 16A — Header layout and detail metadata (2026-12-01)
+
+**Context**
+
+Post-use review raised five points: (1) profile photo position/size, (2) banner/photo covering the
+navbar, (3) statistics mixing films and books as "items", (4) film type/genre missing at creation,
+(5) direction accepting only one name. During the round the user added a sixth point: move the
+consumption/reading dates away from the rating block and into the metadata block. This sub-round
+covers points 1, 2 and 6; points 3–5 are Round 16B/16C.
+
+**Verified inventory (before questions)**
+
+- Figma `Header` frame (`1:21`, 1440×386): topbar `1:22` at y=0 h=72; banner `1:32` at y=72 h=250;
+  navbar `1:25` at y=322 h=64; photo `1:34` ellipse x=222 y=228 150×150; `HOME` text x=404.
+  Therefore: photo left = 72px from the banner left (150), photo bottom = 378, navbar bottom = 386
+  (8px gap), first nav item = 32px right of the photo (404 − 372), label gaps = 64px.
+- `apps/web/src/app/app.scss`: `.navbar { margin: -32px auto 0; }`; `.avatar-slot` 120×120 at
+  `top: 50%; left: 48px` with `translateY(-50%)`; `.banner-target` and `.avatar-slot` have z-index
+  1 and 2, above the non-positioned navbar. The negative margin makes the banner overlap the
+  navbar and the z-index makes the banner/photo cover it.
+- `apps/web/src/app/app.html`: the avatar is inside `.profile-banner`; the navbar is a separate
+  sibling after `.profile`.
+- `apps/web/src/app/pages/detail/detail.html`: `.dates` is inside `.rating-row`, next to the
+  rating; `detail.ts` `metaRows` excludes the dates.
+- `apps/web/src/app/app.spec.ts` pins the navigation labels but has no geometry assertion;
+  `detail.spec.ts` checks the metadata text and order.
+
+**Questions and answers**
+
+1. Q: Header structure: stack topbar 72 + banner 250 + navbar 64 without overlap, or keep the
+   navbar over the banner and only fix the z-index?
+   A: **Accepted recommendation** — stack without overlap, as in the Figma.
+2. Q: Photo size: 150×150 (Figma) or keep 120×120?
+   A: **Accepted recommendation** — 150×150.
+3. Q: Photo horizontal position: 72px from the banner left (Figma) or keep 48px?
+   A: **Accepted recommendation** — 72px.
+4. Q: Photo vertical anchor: bottom 8px above the navbar bottom (Figma) or 16px?
+   A: **Accepted recommendation** — 8px.
+5. Q: Stacking: photo above banner and navbar, banner target confined to the banner?
+   A: **Accepted recommendation** — yes.
+6. Q: Nav offset: Figma puts the first item 32px right of the photo; the message said "32px to the
+   left of the photo". Which one?
+   A: **Accepted recommendation** — follow the Figma: 32px to the right of the photo.
+7. Q: Nav spacing: 64px between labels (Figma) or keep 48px?
+   A: **Accepted recommendation** — 64px.
+8. Q: Avatar remove button: keep `bottom: -12px` (would cover the navbar) or move inside the photo?
+   A: **Accepted recommendation** — inside the photo, top-right, same hover/focus behaviour.
+9. Q: Responsive below 1140px: reduce photo/gap/font or keep fixed and allow scroll/wrap?
+   A: **Accepted recommendation** — reduce to photo 120×120, gap 24px, font 20px; no horizontal
+   scroll.
+10. Q: Where do the dates go: metadata block, or stay next to the rating?
+    A: **Accepted recommendation** — metadata block, with the same labels and omitted when empty;
+    the rating row keeps only the rating.
+11. Q: Order of the date rows: after `Ano:` or at the end of the metadata list?
+    A: **At the end** — "No fim mesmo, não precisa ficar perto do ano não, foi só exemplo."
+
+**Decisions**
+
+- **D63 — Header layout follows the Figma geometry.** Topbar 72px, banner 250px and navbar 64px
+  stacked without overlap; profile photo 150×150 at 72px from the content left, bottom 8px above the
+  navbar bottom, rendered above banner and navbar; first nav item 32px right of the photo; 64px
+  between labels. Below 1140px: photo 120×120, gap 24px, font 20px, no horizontal scroll.
+  Rationale: the Figma `Header` frame is the visual source; its coordinates (navbar at 322, photo
+  at 222/228, `HOME` at 404) explain every requested number. The current `margin-top: -32px`,
+  120px photo and `top: 50%` are the cause of the photo being entirely inside the banner and of the
+  banner/photo covering the navbar. Discarded alternatives: keeping the overlap and only raising
+  the navbar's z-index (the photo would still not straddle both), and 16px for the photo bottom
+  (deviates from the Figma's 8px).
+- **D64 — Detail dates move to the end of the metadata block.** `Assistido em:` (film) and
+  `Início da leitura:` / `Fim da leitura:` (book) become the last rows of the metadata block, after
+  `Idioma:` / `ISBN:`. The rating row contains only the rating. Empty dates are omitted.
+  Rationale: the rating block is about quality; dates are metadata like year, duration and
+  publisher. The user asked to move them next to the other metadata and explicitly chose the end of
+  the list, not next to `Ano:`. Discarded alternative: placing them right after `Ano:`, which was
+  the initial recommendation but not what the user wanted.
+
+**Resulting adjustments**
+
+- `apps/web/src/app/app.html` / `app.scss`: header structure and geometry; remove the negative
+  navbar margin, resize the photo to 150×150, anchor it to the banner/navbar boundary, and offset
+  the nav items by the photo width + 32px. The banner click target stays inside the banner.
+- `apps/web/src/app/pages/detail/detail.ts` / `detail.html`: dates become `MetaRow` entries at the
+  end of `metaRows`; remove `.dates` from `.rating-row`; keep the existing labels and date format.
+- `docs/design/DESIGN.md` (layout grid and detail sections) and
+  `docs/human_guide/{en,pt-BR}/usage.md` must be updated in the same change set as the code.
+- New tests: header geometry and click-through (AC-70 to AC-74) and detail date order (AC-75).
+  Existing tests are updated intentionally where the layout/order changes; this Round 16 approval
+  satisfies the change-control rule.
+
+**Deferred**
+
+- Nothing from 16A. Points 3–5 are scheduled as Round 16B (genre and multiple directors) and
+  Round 16C (statistics split).
+
+**Assumptions**
+
+- The Figma `Header` frame remains the visual source of truth for the 1440px layout; the responsive
+  reduction below 1140px is a project rule, not a Figma measurement.
+- The 8px gap is exact; geometry assertions use a 1px tolerance for CSS subpixel rounding.
+
+---
+
+## Round 16B — Film genre and multiple directors (2026-12-01)
+
+**Context**
+
+Points 4 and 5 of the post-use review: film type/genre was missing from the creation form, and the
+direction field accepted only one name. The user asked for a selectable film type (musical,
+documentary, etc.) and for direction to accept more than one selection.
+
+**Verified inventory (before questions)**
+
+- `packages/contract/src/index.ts`: `Item` and `ItemInput` have `director?: string`; there is no
+  `genre` field. `validateItemInput` reads `director` with `readOptionalString`.
+- `apps/desktop/src/db/schema.ts`: `director TEXT`; no `genre` column. `migrations.ts` has versions
+  1 and 2; `LATEST_SCHEMA_VERSION` is derived from the list.
+- `apps/desktop/src/db/repository.ts`: `director` is a single column, read with `toItem` as a
+  string, and offered by `suggestions()` via `single((row) => row.director)`.
+- `apps/web/src/app/components/item-form-dialog/item-form-dialog.html`: `Direção` is an `<input>`
+  with a datalist; `Autor`, `Roteiro`, `Produção` and `Distribuição` already use `app-tag-field`.
+- `apps/web/src/app/pages/detail/detail.ts`: `pushText('Direção:', item.director)`; the list fields
+  use `pushList(...).join(', ')`.
+- `apps/web/src/app/core/statistics.ts` and `statistics.html`: no genre/director metric yet.
+- Existing tests assert `director` as a string (`repository.test.ts`, `detail.spec.ts`,
+  `item-form-dialog.spec.ts`), so the contract change is an intentional test update.
+
+**Questions and answers**
+
+1. Q: Field name and label: `genre` / `Gênero`, or `film_type` / `Tipo de filme`?
+   A: **Accepted recommendation** — `genre` / `Gênero`; `type` already means film/book.
+2. Q: Selection model: fixed `<select>` + `Outro` free text, free text with suggestions, or fixed
+   list without `Outro`?
+   A: **Accepted recommendation** — fixed `<select>` + `Outro` free text.
+3. Q: Initial list: the 20 genres proposed (Ação…Faroeste)?
+   A: **Accepted recommendation** — the 20-item list plus `Outro`.
+4. Q: Required or optional?
+   A: **Accepted recommendation** — optional.
+5. Q: Single or multiple genres per film?
+   A: **Accepted recommendation** — single.
+6. Q: Placement: form before `Direção`; detail after `Ano:`?
+   A: **Accepted recommendation** — yes.
+7. Q: Migration: schema v3 with nullable `genre`, backup, new vaults at v3?
+   A: **Accepted recommendation** — yes.
+8. Q: Search: include genre in the haystack?
+   A: **Accepted recommendation** — yes.
+9. Q: Director contract/database: `string[]`, JSON in the existing TEXT column, legacy plain text as
+   a one-item list, no destructive rewrite, existing tests updated intentionally?
+   A: **Accepted recommendation** — yes.
+10. Q: Director UI: use the existing `app-tag-field` with suggestions and label `Direção`?
+    A: **Accepted recommendation** — yes.
+11. Q: Detail/search: `Direção: A, B` and search matching any director?
+    A: **Accepted recommendation** — yes.
+
+**Decisions**
+
+- **D65 — Film genre is an optional single value in `genre`, chosen from a fixed list plus
+  `Outro`.** List: Ação, Animação, Aventura, Biografia, Comédia, Crime, Documentário, Drama,
+  Família, Fantasia, Ficção científica, Guerra, História, Musical, Mistério, Policial, Romance,
+  Suspense, Terror, Faroeste. Form before `Direção`; detail after `Ano:`; search includes the value.
+  Rationale: the user asked for a selectable film type; a single optional value keeps the data clean
+  for statistics and does not block existing films. `genre` avoids collision with `type`.
+  Discarded alternatives: free text only (weak data for statistics), multiple genres (more UI and
+  ambiguous "most watched" metric), required field (would force a value on existing films).
+- **D66 — `director` becomes `string[]`.** JSON in the existing TEXT column; legacy plain text is
+  read as a one-item list; the form uses `app-tag-field`; the detail joins with `, `; search
+  matches any name. Rationale: multiple directors are real; the same list model already used by
+  `author`, `screenplay_by`, `produced_by` and `distributed_by` keeps contract, UI and tests
+  consistent. No destructive rewrite. Discarded alternatives: a second `co_director` column (rigid
+  and incomplete), a separate join table (overkill for a personal app and a local SQLite database).
+- **D67 — Schema v3 adds `genre`.** Migration 3 is append-only; existing vaults get an automatic
+  backup and `quick_check`; new vaults are born at version 3. `director` keeps the TEXT column.
+  Rationale: follows D45 and preserves every existing film; the director format change needs no
+  column change. Discarded alternative: rewriting `director` values during migration (destructive,
+  unnecessary because the parser handles legacy text).
+
+**Resulting adjustments**
+
+- `packages/contract`: `Item.genre?: string`, `ItemInput.genre?: string`,
+  `Item.director?: string[]`, `ItemInput.director?: string[]`; `validateItemInput` validates
+  `genre` as optional text and `director` with `readOptionalNameList`.
+- `apps/desktop/src/db`: schema v3 with `genre`; migration 3; `repository.ts` serializes/parses
+  `director` as a list, exposes `genre`, and includes both in search and suggestions.
+- `apps/web`: form gains the `Gênero` select (with `Outro` text input) and the `Direção` tag field;
+  detail shows `Gênero:` after `Ano:` and `Direção: A, B`; statistics may use genre/director in
+  Round 16C.
+- `docs/design/DESIGN.md` and `docs/human_guide/{en,pt-BR}/usage.md` must be updated in the same
+  change set.
+- Tests: new genre/migration/search/director-list tests (AC-76 to AC-82); existing tests that
+  assert `director` as a string are updated intentionally (contract change approved in D66).
+
+**Deferred**
+
+- Statistics using genre/director ("Gênero mais assistido", "Direção mais frequente") — decided in
+  Round 16C.
+- A genre management screen or user-editable genre list — not requested; `Outro` covers the gap.
+
+**Assumptions**
+
+- The 20-item genre list is a starting point, not a closed enum; `Outro` is the escape hatch.
+- Existing single-director values are plain text or already JSON; the parser handles both without a
+  migration.
+- The v2→v3 migration runs with the same backup/`quick_check` guarantees as migrations 1 and 2.
+
+---
+
+## Round 16C — Statistics split by type (2026-12-01)
+
+**Context**
+
+Point 3 of the post-use review: statistics mixed films and books under a single "Itens" count, a
+mixed average rating and one chart. The user asked for the two media types to be "totally separate".
+This round closes the statistics frontier; it also decides whether the new genre/director fields feed
+a metric.
+
+**Verified inventory (before questions)**
+
+- `apps/web/src/app/core/statistics.ts`: `computeStatistics` returns `items` (all records grouped by
+  month), `pages` (books only), `averageRating` (films **and** books together) and
+  `mostReadPublisher` (books only). `availableYears` is derived from `consumed_on`.
+- `apps/web/src/app/pages/statistics/statistics.html` / `statistics.ts`: one card row with
+  "Itens", "Páginas", "Nota média", "Editora"; one monthly bar chart; one year selector;
+  `api.list({ onlyConsumed: true })` already filters to all films and `lido` books.
+- `apps/web/src/app/pages/statistics/statistics.spec.ts` and `core/statistics.spec.ts` assert the
+  combined behaviour (one "Itens" card and a mixed average), so they are intentionally updated.
+- `docs/human_guide/{en,pt-BR}/usage.md` describe the combined statistics screen.
+- No genre/director metric exists; Round 16B added both fields and made `director` a list.
+
+**Questions and answers**
+
+1. Q: Screen structure: two independent sections, `FILMES` and `LIVROS`, each with its own cards and
+   chart, sharing one year filter; no combined "Itens" card or chart?
+   A: **Accepted recommendation** — yes.
+2. Q: Film cards: (a) Filmes assistidos, Nota média, Gênero mais assistido, Direção mais frequente;
+   (b) same with Tempo assistido instead of Direção; (c) only Filmes assistidos and Nota média?
+   A: **Accepted recommendation** — (a).
+3. Q: Book cards: keep the current four, renaming the first to "Livros lidos"?
+   A: **Accepted recommendation** — yes: Livros lidos, Páginas lidas, Nota média, Editora mais lida.
+4. Q: Charts: one bar chart per section instead of a single chart?
+   A: **Accepted recommendation** — yes, two charts, each with its own `aria-label`.
+5. Q: Period filter: one year selector applied to both sections, or one per section?
+   A: **Accepted recommendation** — one selector for both.
+6. Q: What counts as consumed: films = every film in the year; books = only `reading_status =
+   'lido'` in the year?
+   A: **Accepted recommendation** — yes.
+7. Q: Average rating: two independent averages (films only and books only), 1 decimal, `—` when
+   there is no rating?
+   A: **Accepted recommendation** — yes.
+8. Q: Chart metric: count per month in both charts, keeping "Páginas lidas" as a book card only?
+   A: **Accepted recommendation** — yes.
+9. Q: Empty states: per section ("Nenhum filme neste período." / "Nenhum livro neste período.") and
+   the global "Nenhum dado registrado ainda." only when neither type has data?
+   A: **Accepted recommendation** — yes.
+10. Q: Labels: remove "Itens"; section titles `FILMES` and `LIVROS`; cards "Filmes assistidos" and
+    "Livros lidos"?
+    A: **Accepted recommendation** — yes.
+11. Q: Where to compute: keep it in the renderer over `api.list({ onlyConsumed: true })`, or add a
+    new SQL/IPC aggregate?
+    A: **Accepted recommendation** — keep it in the renderer.
+
+**Decisions**
+
+- **D68 — Statistics split into two independent sections, `FILMES` and `LIVROS`.** Both share one
+  year filter; each has its own cards, monthly chart and empty state; no combined "Itens" card or
+  chart. Rationale: a combined count and a mixed average are exactly what conflates the two media
+  types; a single filter keeps comparisons in the same period without extra UI. Discarded
+  alternatives: one section per year filter (two periods to manage), and keeping a combined total as
+  a summary card (reintroduces the confusion).
+- **D69 — Per-type cards and charts.** Film: Filmes assistidos, Nota média, Gênero mais assistido,
+  Direção mais frequente. Book: Livros lidos, Páginas lidas, Nota média, Editora mais lida. Films
+  count every film; books count only `lido`. Ties resolve alphabetically; `—` when there is no data.
+  Monthly charts count items per month (films/month and books/month). Computation stays in the
+  renderer. Rationale: uses the genre/director fields added in Round 16B, keeps four cards per
+  section and the existing book metrics; the renderer keeps the contract stable and the 5,000-item
+  target. Discarded alternatives: "Tempo assistido" (runtime sum) as a film card (can be added
+  later), pages per month for books (would break the visual comparison between sections), and a new
+  IPC aggregate (premature for the current volume).
+
+**Resulting adjustments**
+
+- `apps/web/src/app/core/statistics.ts`: compute two independent result sets (films and books),
+  each with count, average rating, monthly series and its own most-frequent value(s); remove the
+  combined `items` and mixed `averageRating`.
+- `apps/web/src/app/pages/statistics/statistics.html` / `statistics.ts`: two sections with their own
+  cards, chart and empty state; one year selector; remove every "Itens" label.
+- `apps/web/src/app/pages/statistics/statistics.spec.ts` and `core/statistics.spec.ts`: updated
+  intentionally to assert the split, the per-type averages and the alphabetical tie-break.
+- `docs/design/DESIGN.md` (statistics section) and `docs/human_guide/{en,pt-BR}/usage.md` must be
+  updated in the same change set as the code.
+- New acceptance criteria AC-83 to AC-89; R21–R22; R9 and AC-17–AC-21 marked superseded.
+
+**Deferred**
+
+- "Tempo assistido" (sum of `runtime_min`) as a film card — can be added later.
+- Pages per month as a book chart — the chart stays count-based in both sections.
+- A new SQL/IPC statistics aggregate — only if the volume outgrows the renderer target.
+
+**Assumptions**
+
+- `api.list({ onlyConsumed: true })` keeps returning every film and only `lido` books, so the split
+  needs no contract change.
+- "Gênero mais assistido" and "Direção mais frequente" read the Round 16B fields; films without
+  genre/director simply do not contribute and the card shows `—` when no value exists.
+- Ties are broken alphabetically (deterministic), as already done for "Editora mais lida".
+
+---
+
+## Round 16D — Final confirmation (2026-12-01)
+
+**Context**
+
+Closing round of the post-use review. The decision frontier was empty after 16A–16C; this round
+checked the consolidated SPEC and asked for explicit approval.
+
+**What was checked**
+
+- Every requested change is covered: header geometry and stacking (D63), detail dates at the end of
+  the metadata block (D64), film genre (D65), multiple directors (D66), schema v3 (D67) and the
+  statistics split (D68/D69).
+- Supersessions are explicit: D27, R9 and AC-17–AC-21 are marked superseded and replaced by D68/D69,
+  R21–R22 and AC-83–AC-89.
+- New acceptance criteria are testable: AC-70 to AC-89, each with a stated verification method.
+- Scope boundary: only `docs/spec/SPEC.md` and `docs/spec/Kickoff.md` were written; no code, config
+  or other documentation was touched.
+- Residual inconsistencies were corrected in the same pass: R2 now lists genre and directors; AC-30
+  moved `director` from the single-value group to the list group.
+
+**Question and answer**
+
+- Q: Is the consolidated Round 16 SPEC approved for execution?
+  A: **Approved** — "Aprovo o SPEC como está".
+
+**Decision**
+
+- **D70 — Round 16 approved as consolidated.** `SPEC.md` moves to `Status: approved`; `Kickoff.md`
+  closes as complete. Execution is handed to the build agent, which must follow §15 and the ACs
+  AC-70–AC-89, updating `docs/design/DESIGN.md` and `docs/human_guide/{en,pt-BR}/usage.md` in the
+  same change set as the code. Rationale: the decision frontier is empty and the user gave explicit
+  approval.
+
+**Deferred**
+
+- "Tempo assistido" (runtime sum) as a film card — not in this round.
+- Pages per month as a book chart — the chart stays count-based.
+- A new SQL/IPC statistics aggregate — only if the volume outgrows the renderer target.
+- The already declared open questions in SPEC §12 remain open (SQLite driver choice, re-optimising
+  old images, `main.ts` refactor, required CI checks, and the pack's TypeScript language module).
+
+**Assumptions**
+
+- Approval covers the intentional updates to existing tests listed in §15.7.
+- The Figma `Header` frame remains the visual source of truth for the 1440px layout.

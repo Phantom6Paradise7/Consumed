@@ -33,21 +33,23 @@ Font: `Roboto, system-ui, sans-serif`. Section titles and navigation in uppercas
 ### Layout grid
 
 - Reference width 1440px; content centred at 1140px (150px margins).
+- Header stacks without overlap: top bar 72px, banner 250px immediately below it and navbar 64px
+  immediately below the banner (total 386px).
 - Top bar: 72px tall, `--chrome` background.
-- Profile banner: 1140×250 below the top bar, with the user image in `object-fit: cover` or the
-  `#8b8b8b` placeholder. Clicking the area opens the file picker.
-- Profile photo: 120px circle overlapping the left of the banner, with the user image in
-  `object-fit: cover` or a placeholder. Clicking the area opens the file picker.
-- On hover or focus, banner and photo show a **Remover** button on top. The controls are focusable
-  and carry a pt-BR `aria-label`.
-- Navbar: 1140×64, `--chrome` background, 2px border, overlapping the bottom of the banner. Items
-  INÍCIO / FILMES / LIVROS / ESTATÍSTICAS, 24px, `--accent` when active. Routes stay in English:
-  `/home`, `/films`, `/books`, `/statistics`.
+- Profile banner: 1140×250, with the user image in `object-fit: cover` or the `#8b8b8b` placeholder.
+  Clicking the area opens the file picker; the click target is confined to the banner.
+- Profile photo: 150px circle, `left: 72px` from the content edge, bottom edge 8px above the navbar
+  bottom (56px inside the navbar), rendered above banner and navbar. Clicking opens the file picker.
+- On hover or focus, banner and photo show a **Remover** button on top (the photo one inside its
+  top-right corner). The controls are focusable and carry a pt-BR `aria-label`.
+- Navbar: 1140×64, `--chrome` background, 2px border. The first item starts 32px to the right of the
+  photo; 64px between the four labels; 24px font. Items INÍCIO / FILMES / LIVROS / ESTATÍSTICAS,
+  `--accent` when active. Routes stay in English: `/home`, `/films`, `/books`, `/statistics`.
 - Footer: 32px tall, `--chrome` background.
-- Content starts around 450px from the top.
+- Content starts around 450px from the top (`.content` uses 64px top padding below the 386px header).
 
-Below 1140px the content uses `width: min(1140px, calc(100% - 48px))`; the UI must never create
-horizontal scrolling.
+Below 1140px the content uses `width: min(1140px, calc(100% - 48px))`; the photo shrinks to 120px,
+the nav gap to 24px and the nav font to 20px, and the UI must never create horizontal scrolling.
 
 ### Home
 
@@ -68,15 +70,19 @@ horizontal scrolling.
 
 - Cover 350×518 on the left, 2px border.
 - Title 48px; the year does **not** go in the title. It appears as the `Ano:` field in the metadata,
-  right after `Editora:` (book) or `Direção:` (film), formatted as `1982` or `44 a.C.` (negative year
-  means BC).
+  after `Direção:` (film) or `Editora:` (book), formatted as `1982` or `44 a.C.` (negative year means
+  BC).
 - Metadata at 24px, white label, `--text-muted` value, one field per line, 36px tall. Empty fields
   are omitted (neither label nor value).
+- Film metadata order: `Duração:`, `Direção:` (names joined with `, `), `Ano:`, `Gênero:`,
+  `Roteiro:`, `Produção:`, `Distribuição:`, `Idioma:`, `Assistido em:`.
+- Book metadata order: `Autor:`, `Editora:`, `Ano:`, `Páginas:`, `Idioma:`, `ISBN:`,
+  `Início da leitura:`, `Fim da leitura:`.
+- The dates (`Assistido em:`, `Início da leitura:`, `Fim da leitura:`) are the **last** metadata rows,
+  not next to the rating, and use `dd/mm/aaaa`. Empty dates are omitted.
 - Rating block: 150×72, number at 48px `Roboto Black`, colour by band — 0–2 `--rating-low`, 3–5
   `--rating-medium`, 6–8 `--rating-high` with dark text, 9–10 `--rating-top` with white text; with no
-  rating it uses `--surface` and `--text-muted`.
-- Next to the rating: a film shows `Assistido em:`; a book shows `Início da leitura:` and
-  `Fim da leitura:` (no "Lido em"), with dates as `dd/mm/aaaa`.
+  rating it uses `--surface` and `--text-muted`. The rating row contains only the rating block.
 - Cover and information sit side by side in a `.main` wrapper. Notes (`notes`) occupy a single
   full-width block with a `--surface` background and 2px border, BELOW that row.
 - Actions `Voltar`, `Editar` and `Excluir` on a line below the notes block; with no notes, the line
@@ -84,18 +90,21 @@ horizontal scrolling.
 - Book state on the cover: `nao_lido` → `filter: grayscale(1)`; `lendo` → `filter: saturate(0.45)`;
   `lido` → no filter. The same applies to the card.
 
-### Statistics (the Figma is empty — defined by the SPEC, D27)
+### Statistics (split by type — D68, D69)
 
-Four cards plus a chart, in the same style (`--surface` background, 2px border, `--text-muted`
-label):
+Two independent sections, `FILMES` and `LIVROS`, sharing one period (year) filter at the top. Each
+section has its own four cards and its own monthly bar chart (pure SVG, no new dependency) and its
+own empty state:
 
-1. **Itens por mês**
-2. **Páginas por mês**
-3. **Nota média** (1 decimal place)
-4. **Editora mais lida**
-5. **Chart** of items per month (pure SVG, no new dependency)
+- Films: **Filmes assistidos** (every film in the year), **Nota média** (film ratings only, 1
+  decimal), **Gênero mais assistido**, **Direção mais frequente**; chart of films per month.
+- Books: **Livros lidos** (only `lido` books in the year), **Páginas lidas** (sum of those books),
+  **Nota média** (book ratings only), **Editora mais lida**; chart of books per month.
 
-Period filter (month/year) at the top. No data: explicit empty state (AC-21).
+Ties resolve alphabetically and `—` is shown when there is no data. There is no combined "Itens"
+card or chart. Empty states: `Nenhum filme neste período.` / `Nenhum livro neste período.`; the
+global `Nenhum dado registrado ainda.` appears only when neither type has data. The computation stays
+in the renderer over `api.list({ onlyConsumed: true })`.
 
 ### Form (modal — D30)
 
@@ -108,9 +117,11 @@ columns, keyboard focus, `Esc` closes, primary button in `--accent` with dark te
 - The consumption date appears only for a film.
 - Book: state (não lido / lendo / lido), authors (list), publisher, pages, ISBN, reading start and
   end.
-- Film: director, runtime (min), screenplay (list), production (list), distribution (list).
-- Name fields offer suggestions from values already used for the type; `author`, `screenplay_by`,
-  `produced_by` and `distributed_by` accept multiple values as chips.
+- Film: genre (single optional select from the curated 20-genre list plus `Outro`, which reveals a
+  free-text input), directors (list), runtime (min), screenplay (list), production (list),
+  distribution (list). The genre select comes before `Direção`.
+- Name fields offer suggestions from values already used for the type; `author`, `director`,
+  `screenplay_by`, `produced_by` and `distributed_by` accept multiple values as chips.
 
 Interface text in pt-BR; dates displayed as `dd/mm/aaaa`.
 

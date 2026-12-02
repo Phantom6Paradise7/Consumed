@@ -48,6 +48,7 @@
 
 .profile {
   position: relative;
+  z-index: 2;
   width: min(1140px, calc(100% - 48px));
   margin: 0 auto;
 }
@@ -82,18 +83,17 @@
 
 .avatar-slot {
   position: absolute;
-  top: 50%;
-  left: 48px;
+  bottom: -56px;
+  left: 72px;
   z-index: 2;
-  width: 120px;
-  height: 120px;
-  transform: translateY(-50%);
+  width: 150px;
+  height: 150px;
 }
 
 .avatar-target {
   display: block;
-  width: 120px;
-  height: 120px;
+  width: 150px;
+  height: 150px;
   padding: 0;
   overflow: hidden;
   background: var(--text-dim);
@@ -134,9 +134,11 @@
 }
 
 .remove-avatar {
-  bottom: -12px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 8px;
+  right: 8px;
+  bottom: auto;
+  left: auto;
+  transform: none;
   white-space: nowrap;
 }
 
@@ -148,13 +150,15 @@
 }
 
 .navbar {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 48px;
+  gap: 64px;
   width: min(1140px, calc(100% - 48px));
   height: 64px;
-  margin: -32px auto 0;
-  padding: 0 24px;
+  margin: 0 auto;
+  padding: 0 24px 0 252px;
   background: var(--chrome);
   border: 2px solid var(--border);
 }
@@ -172,7 +176,24 @@
 .content {
   width: min(1140px, calc(100% - 48px));
   margin: 0 auto;
-  padding: 96px 0 64px;
+  padding: 64px 0 64px;
+}
+
+@media (max-width: 1140px) {
+  .avatar-slot,
+  .avatar-target {
+    width: 120px;
+    height: 120px;
+  }
+
+  .navbar {
+    gap: 24px;
+    padding-left: 222px;
+  }
+
+  .navbar a {
+    font-size: 20px;
+  }
 }
 
 .footer {

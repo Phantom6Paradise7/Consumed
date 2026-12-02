@@ -54,6 +54,7 @@ interface ItemRow {
   isbn: string | null;
   reading_status: string | null;
   director: string | null;
+  genre: string | null;
   runtime_min: number | null;
   screenplay_by: string | null;
   produced_by: string | null;
@@ -67,23 +68,23 @@ interface ItemRow {
 const INSERT_SQL = `
 INSERT INTO item (
   id, type, title, year, rating, consumed_on, notes, language, image_path,
-  author, publisher, pages, isbn, reading_status, director, runtime_min, screenplay_by,
+  author, publisher, pages, isbn, reading_status, director, genre, runtime_min, screenplay_by,
   produced_by, distributed_by, started_on, finished_on, created_at, updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `;
 
 const UPDATE_SQL = `
 UPDATE item SET
   type = ?, title = ?, year = ?, rating = ?, consumed_on = ?, notes = ?,
   language = ?, image_path = ?, author = ?, publisher = ?, pages = ?, isbn = ?,
-  reading_status = ?, director = ?, runtime_min = ?, screenplay_by = ?, produced_by = ?,
+  reading_status = ?, director = ?, genre = ?, runtime_min = ?, screenplay_by = ?, produced_by = ?,
   distributed_by = ?, started_on = ?, finished_on = ?, updated_at = ?
 WHERE id = ?
 `;
 
 const SELECT_COLUMNS = `
   id, type, title, year, rating, consumed_on, notes, language, image_path,
-  author, publisher, pages, isbn, reading_status, director, runtime_min, screenplay_by,
+  author, publisher, pages, isbn, reading_status, director, genre, runtime_min, screenplay_by,
   produced_by, distributed_by, started_on, finished_on, created_at, updated_at
 `;
 
@@ -165,7 +166,8 @@ function toSqlValues(input: ItemInput): SqlValue[] {
     input.pages ?? null,
     input.isbn ?? null,
     input.reading_status ?? null,
-    input.director ?? null,
+    serializeNameList(input.director),
+    input.genre ?? null,
     input.runtime_min ?? null,
     serializeNameList(input.screenplay_by),
     serializeNameList(input.produced_by),
@@ -213,8 +215,12 @@ function toItem(row: ItemRow): Item {
   if (row.isbn !== null) {
     item.isbn = row.isbn;
   }
-  if (row.director !== null) {
-    item.director = row.director;
+  if (row.genre !== null) {
+    item.genre = row.genre;
+  }
+  const director = parseNameList(row.director);
+  if (director !== undefined) {
+    item.director = director;
   }
   if (row.runtime_min !== null) {
     item.runtime_min = row.runtime_min;
@@ -365,8 +371,9 @@ export class ItemRepository {
         const haystack = [
           item.title,
           item.publisher,
-          item.director,
+          item.genre,
           ...(item.author ?? []),
+          ...(item.director ?? []),
           ...(item.screenplay_by ?? []),
           ...(item.produced_by ?? []),
           ...(item.distributed_by ?? []),
@@ -483,7 +490,7 @@ export class ItemRepository {
     return {
       authors: list((row) => row.author),
       publishers: single((row) => row.publisher),
-      directors: single((row) => row.director),
+      directors: list((row) => row.director),
       screenplayBy: list((row) => row.screenplay_by),
       producedBy: list((row) => row.produced_by),
       distributedBy: list((row) => row.distributed_by),

@@ -82,14 +82,16 @@ export class Detail {
       if (item.runtime_min !== undefined && item.runtime_min > 0) {
         rows.push({ label: 'Duração:', value: formatRuntime(item.runtime_min) });
       }
-      pushText('Direção:', item.director);
+      pushList('Direção:', item.director);
       if (item.year !== undefined && item.year !== 0) {
         rows.push({ label: 'Ano:', value: formatYear(item.year) });
       }
+      pushText('Gênero:', item.genre);
       pushList('Roteiro:', item.screenplay_by);
       pushList('Produção:', item.produced_by);
       pushList('Distribuição:', item.distributed_by);
       pushText('Idioma:', item.language);
+      pushText('Assistido em:', formatDate(item.consumed_on));
     } else {
       pushList('Autor:', item.author);
       pushText('Editora:', item.publisher);
@@ -101,6 +103,12 @@ export class Detail {
       }
       pushText('Idioma:', item.language);
       pushText('ISBN:', item.isbn);
+      if (item.started_on) {
+        pushText('Início da leitura:', formatDate(item.started_on));
+      }
+      if (item.finished_on) {
+        pushText('Fim da leitura:', formatDate(item.finished_on));
+      }
     }
 
     return rows;

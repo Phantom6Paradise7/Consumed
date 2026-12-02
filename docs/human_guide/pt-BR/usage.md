@@ -8,11 +8,15 @@
 - **Início** — os últimos 5 filmes assistidos e os últimos 5 livros lidos.
 - **Filmes** e **Livros** — grades de capas, mais recentes primeiro, com campo de busca.
 - **Detalhe** — todos os metadados de um item, a nota e as ações `Voltar`, `Editar` e `Excluir`.
-  Campos vazios são omitidos; excluir pede confirmação.
-- **Estatísticas** — itens por mês, páginas por mês, nota média, editora mais lida e um gráfico de
-  barras. Cofre vazio mostra estado vazio explícito.
+  As datas (`Assistido em`, `Início da leitura`, `Fim da leitura`) são as últimas linhas de
+  metadados e a linha da nota mostra apenas a nota. Campos vazios são omitidos; excluir pede
+  confirmação.
+- **Estatísticas** — duas seções independentes, **FILMES** e **LIVROS**, com um único filtro de ano.
+  Cada uma tem seus próprios cartões e gráfico de barras mensal. Cofre vazio (ou seção vazia) mostra
+  estado vazio explícito.
 - **Formulário** — modal usado tanto para cadastrar quanto para editar, com sugestões de valores já
-  usados.
+  usados. Filmes escolhem o gênero numa lista fixa (ou `Outro` com texto livre) e aceitam várias
+  direções.
 
 Os textos da interface são em pt-BR. Rotas e identificadores continuam em inglês (`/home`, `/films`,
 `/books`, `/statistics`).
@@ -41,15 +45,18 @@ agregar numa consulta só.
 | `consumed_on` | data ISO, obrigatória; no livro é derivada de `finished_on`, depois `started_on`, depois hoje |
 | `notes`, `language` | texto opcional |
 | `image_path` | relativo à pasta do cofre |
-| `author`, `screenplay_by`, `produced_by`, `distributed_by` | lista de nomes em JSON, opcional |
-| `publisher`, `isbn`, `director` | texto opcional |
+| `author`, `director`, `screenplay_by`, `produced_by`, `distributed_by` | lista de nomes em JSON, opcional |
+| `genre` | texto opcional; só filme, um valor da lista curada ou um valor livre de `Outro` |
+| `publisher`, `isbn` | texto opcional |
 | `pages`, `runtime_min` | inteiro positivo opcional |
 | `reading_status` | só livro: `nao_lido`, `lendo` ou `lido`, padrão `lido` |
 | `started_on`, `finished_on` | datas ISO opcionais |
 | `created_at`, `updated_at` | timestamp ISO, gerado pelo app |
 
-Apenas livros com `reading_status = lido` aparecem na Home e nas Estatísticas. A capa do livro fica
-em grayscale quando `nao_lido`, com saturação reduzida quando `lendo` e colorida quando `lido`.
+Um `director` legado em texto puro é lido como lista de um item; o app nunca reescreve valores
+existentes por conta própria. Apenas livros com `reading_status = lido` aparecem na Home e nas
+Estatísticas. A capa do livro fica em grayscale quando `nao_lido`, com saturação reduzida quando
+`lendo` e colorida quando `lido`.
 
 ## Imagens no cofre
 

@@ -67,39 +67,31 @@ export class Statistics {
   protected readonly stats = computed<StatisticsData>(() =>
     computeStatistics(this.items(), this.year()),
   );
-  protected readonly averageLabel = computed(() => {
-    const average = this.stats().averageRating;
-
-    return average === null ? '—' : average.toFixed(1).replace('.', ',');
-  });
-  protected readonly publisherLong = computed(() => (this.stats().topPublisher?.length ?? 0) > 14);
-  protected readonly chart = computed<ChartBar[]>(() => {
-    const stats = this.stats();
-    const max = Math.max(1, ...stats.months.map((bucket) => bucket.items));
-    const slot = (CHART_WIDTH - CHART_PADDING * 2) / stats.months.length;
-    const slotIndexed = stats.months.map((bucket, index) => ({ bucket, index }));
-
-    return slotIndexed.map(({ bucket, index }) => {
-      const height = bucket.items === 0 ? 0 : Math.round((bucket.items / max) * PLOT_HEIGHT);
-      const slotStart = CHART_PADDING + index * slot;
-
-      return {
-        ...bucket,
-        x: slotStart + (slot - BAR_WIDTH) / 2,
-        y: CHART_BASELINE - height,
-        width: BAR_WIDTH,
-        height,
-        centerX: slotStart + slot / 2,
-        valueY: CHART_BASELINE - height - 8,
-      };
-    });
-  });
-  protected readonly chartLabel = computed(() => {
-    const stats = this.stats();
-    const parts = stats.months.map((bucket) => `${bucket.label} ${bucket.items}`);
-
-    return `Itens por mês em ${stats.year}: ${parts.join(', ')}.`;
-  });
+  protected readonly filmAverageLabel = computed(() =>
+    this.formatAverage(this.stats().films.averageRating),
+  );
+  protected readonly bookAverageLabel = computed(() =>
+    this.formatAverage(this.stats().books.averageRating),
+  );
+  protected readonly publisherLong = computed(
+    () => (this.stats().books.topPublisher?.length ?? 0) > 14,
+  );
+  protected readonly genreLong = computed(() => (this.stats().films.topGenre?.length ?? 0) > 14);
+  protected readonly directorLong = computed(
+    () => (this.stats().films.topDirector?.length ?? 0) > 14,
+  );
+  protected readonly filmChart = computed<ChartBar[]>(() =>
+    this.buildChart(this.stats().films.months),
+  );
+  protected readonly bookChart = computed<ChartBar[]>(() =>
+    this.buildChart(this.stats().books.months),
+  );
+  protected readonly filmChartLabel = computed(() =>
+    this.buildChartLabel('Filmes', this.stats().films.months),
+  );
+  protected readonly bookChartLabel = computed(() =>
+    this.buildChartLabel('Livros', this.stats().books.months),
+  );
   protected readonly chartWidth = CHART_WIDTH;
   protected readonly chartHeight = CHART_HEIGHT;
   protected readonly chartPadding = CHART_PADDING;
@@ -122,6 +114,36 @@ export class Statistics {
     if (Number.isInteger(value)) {
       this.selectedYear.set(value);
     }
+  }
+
+  private formatAverage(value: number | null): string {
+    return value === null ? '—' : value.toFixed(1).replace('.', ',');
+  }
+
+  private buildChart(months: MonthBucket[]): ChartBar[] {
+    const max = Math.max(1, ...months.map((bucket) => bucket.count));
+    const slot = (CHART_WIDTH - CHART_PADDING * 2) / months.length;
+
+    return months.map((bucket, index) => {
+      const height = bucket.count === 0 ? 0 : Math.round((bucket.count / max) * PLOT_HEIGHT);
+      const slotStart = CHART_PADDING + index * slot;
+
+      return {
+        ...bucket,
+        x: slotStart + (slot - BAR_WIDTH) / 2,
+        y: CHART_BASELINE - height,
+        width: BAR_WIDTH,
+        height,
+        centerX: slotStart + slot / 2,
+        valueY: CHART_BASELINE - height - 8,
+      };
+    });
+  }
+
+  private buildChartLabel(noun: string, months: MonthBucket[]): string {
+    const parts = months.map((bucket) => `${bucket.label} ${bucket.count}`);
+
+    return `${noun} por mês em ${this.stats().year}: ${parts.join(', ')}.`;
   }
 
   private async load(): Promise<void> {

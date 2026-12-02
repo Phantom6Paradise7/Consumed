@@ -17,7 +17,8 @@ export interface Item {
   publisher?: string | undefined;
   pages?: number | undefined;
   isbn?: string | undefined;
-  director?: string | undefined;
+  genre?: string | undefined;
+  director?: string[] | undefined;
   runtime_min?: number | undefined;
   screenplay_by?: string[] | undefined;
   produced_by?: string[] | undefined;
@@ -42,7 +43,8 @@ export interface ItemInput {
   publisher?: string | undefined;
   pages?: number | undefined;
   isbn?: string | undefined;
-  director?: string | undefined;
+  genre?: string | undefined;
+  director?: string[] | undefined;
   runtime_min?: number | undefined;
   screenplay_by?: string[] | undefined;
   produced_by?: string[] | undefined;
@@ -278,7 +280,8 @@ export function validateItemInput(input: unknown): Result<ItemInput> {
   );
 
   const isbn = readOptionalString(input, 'isbn', errors);
-  const director = readOptionalString(input, 'director', errors);
+  const genre = readOptionalString(input, 'genre', errors);
+  const director = readOptionalNameList(input, 'director', errors);
 
   const runtimeMin = readOptionalPositiveInteger(
     input,
@@ -360,6 +363,9 @@ export function validateItemInput(input: unknown): Result<ItemInput> {
   }
   if (isbn !== undefined) {
     value.isbn = isbn;
+  }
+  if (genre !== undefined) {
+    value.genre = genre;
   }
   if (director !== undefined) {
     value.director = director;

@@ -291,21 +291,42 @@
         </div>
         } @if (typeValue() === 'filme') {
         <div class="field">
-          <label for="item-director">Direção</label>
-          <input
-            id="item-director"
-            name="director"
-            type="text"
-            formControlName="director"
+          <label for="item-genre">Gênero</label>
+          <select
+            id="item-genre"
+            name="genre"
+            formControlName="genre"
             autocomplete="off"
-            list="item-director-suggestions"
-            [attr.aria-describedby]="fieldError('director') ? 'item-director-error' : null"
-          />
-          <datalist id="item-director-suggestions">
-            @for (value of suggestions().directors; track value) {
-            <option [value]="value"></option>
+            [attr.aria-describedby]="fieldError('genre') ? 'item-genre-error' : null"
+          >
+            <option value="">Sem gênero</option>
+            @for (genre of genres; track genre) {
+            <option [value]="genre">{{ genre }}</option>
             }
-          </datalist>
+            <option [value]="otherGenre">{{ otherGenre }}</option>
+          </select>
+          @if (form.controls.genre.value === otherGenre) {
+          <input
+            id="item-genre-custom"
+            name="genre_custom"
+            type="text"
+            formControlName="genre_custom"
+            autocomplete="off"
+            placeholder="Digite o gênero"
+          />
+          } @if (fieldError('genre'); as message) {
+          <p class="field-error" id="item-genre-error">{{ message }}</p>
+          }
+        </div>
+
+        <div class="field full">
+          <app-tag-field
+            label="Direção"
+            inputId="item-director"
+            placeholder="Digite e pressione Enter para adicionar"
+            [suggestions]="suggestions().directors"
+            formControlName="director"
+          ></app-tag-field>
           @if (fieldError('director'); as message) {
           <p class="field-error" id="item-director-error">{{ message }}</p>
           }

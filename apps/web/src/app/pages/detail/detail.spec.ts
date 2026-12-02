@@ -165,7 +165,8 @@ describe('Detail', () => {
       year: 1982,
       rating: 8,
       runtime_min: 130,
-      director: 'Ridley Scott',
+      director: ['Ridley Scott'],
+      genre: 'Ficção científica',
       screenplay_by: ['Hampton Fancher'],
       produced_by: ['Michael Deeley'],
       distributed_by: ['Warner Bros.'],
@@ -183,6 +184,8 @@ describe('Detail', () => {
     expect(text).toContain('2 h 10 min');
     expect(text).toContain('Direção:');
     expect(text).toContain('Ridley Scott');
+    expect(text).toContain('Gênero:');
+    expect(text).toContain('Ficção científica');
     expect(text).toContain('Roteiro:');
     expect(text).toContain('Hampton Fancher');
     expect(text).toContain('Produção:');
@@ -195,6 +198,60 @@ describe('Detail', () => {
     expect(text).toContain('01/05/2024');
     expect(text).toContain('Clássico absoluto.');
     expect(host(fixture).querySelector('.rating')?.textContent).toContain('8');
+  });
+
+  it('should place the film date as the last metadata row and keep dates out of the rating row', async () => {
+    const item = makeItem({
+      type: 'filme',
+      title: 'Ordem de metadados',
+      year: 2020,
+      genre: 'Drama',
+      director: ['Ana Lima', 'Beto Souza'],
+      language: 'Português',
+      consumed_on: '2024-05-01',
+    });
+    const fixture = await setup(bridgeWith({ get: async () => ({ ok: true, value: item }) }));
+    const labels = Array.from(
+      host(fixture).querySelectorAll<HTMLElement>('.meta-row .meta-label'),
+    ).map((element) => (element.textContent ?? '').trim());
+
+    expect(labels[labels.length - 1]).toBe('Assistido em:');
+    expect(labels).toContain('Gênero:');
+    expect(labels.indexOf('Gênero:')).toBe(labels.indexOf('Ano:') + 1);
+    expect(host(fixture).querySelector('.rating-row .dates')).toBeNull();
+    expect(host(fixture).textContent).toContain('Ana Lima, Beto Souza');
+  });
+
+  it('should omit the genre row when a film has no genre', async () => {
+    const item = makeItem({
+      type: 'filme',
+      title: 'Filme sem gênero',
+      consumed_on: '2024-05-01',
+    });
+    const fixture = await setup(bridgeWith({ get: async () => ({ ok: true, value: item }) }));
+
+    expect(host(fixture).textContent).not.toContain('Gênero:');
+  });
+
+  it('should place the reading dates as the last metadata rows for a book', async () => {
+    const item = makeItem({
+      type: 'livro',
+      title: 'Ordem do livro',
+      author: ['Autora'],
+      publisher: 'Editora',
+      pages: 100,
+      isbn: '978-0-0000-0000-0',
+      started_on: '2024-01-10',
+      finished_on: '2024-02-20',
+      consumed_on: '2024-02-20',
+    });
+    const fixture = await setup(bridgeWith({ get: async () => ({ ok: true, value: item }) }));
+    const labels = Array.from(
+      host(fixture).querySelectorAll<HTMLElement>('.meta-row .meta-label'),
+    ).map((element) => (element.textContent ?? '').trim());
+
+    expect(labels.slice(-2)).toEqual(['Início da leitura:', 'Fim da leitura:']);
+    expect(host(fixture).querySelector('.rating-row .dates')).toBeNull();
   });
 
   it('should render a BC year with the a.C. suffix', async () => {

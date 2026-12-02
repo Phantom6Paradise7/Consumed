@@ -105,6 +105,22 @@ describe('App', () => {
     expect(host(fixture).querySelector('app-welcome')).toBeNull();
   });
 
+  it('should render the avatar outside the banner so it can overlap banner and navbar', async () => {
+    const fixture = await setup(
+      createBridge({
+        current: async () => ({ ok: true, value: { path: '/tmp/cofre' } }),
+      }),
+    );
+    const profile = host(fixture).querySelector('.profile');
+    const banner = host(fixture).querySelector('.profile-banner');
+    const avatar = host(fixture).querySelector('.avatar-slot');
+
+    expect(profile).not.toBeNull();
+    expect(avatar).not.toBeNull();
+    expect(avatar?.parentElement).toBe(profile);
+    expect(banner?.querySelector('.avatar-slot')).toBeNull();
+  });
+
   it('should show and dismiss an upgrade notice for the vault version', async () => {
     const fixture = await setup(
       createBridge({

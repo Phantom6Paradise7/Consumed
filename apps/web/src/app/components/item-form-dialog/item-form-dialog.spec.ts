@@ -322,7 +322,8 @@ describe('ItemFormDialog', () => {
     const fixture = await setup(bridge, null);
 
     setInputValue(fixture, '#item-title', 'Obra trocada');
-    setInputValue(fixture, '#item-director', 'Direção descartada');
+    addTag(fixture, '#item-director', 'Direção descartada');
+    await settle(fixture);
 
     setSelectValue(fixture, '#item-type', 'livro');
     await settle(fixture);
@@ -551,6 +552,124 @@ describe('ItemFormDialog', () => {
     await submit(fixture);
 
     expect(calls[0]?.author).toEqual(['Ana', 'Bia']);
+  });
+
+  it('should render the genre select with the curated list plus Outro', async () => {
+    const fixture = await setup(bridgeWith(), null, 'filme');
+    const options = Array.from(
+      host(fixture).querySelectorAll<HTMLOptionElement>('#item-genre option'),
+    ).map((option) => option.value);
+
+    expect(options[0]).toBe('');
+    expect(options).toContain('Documentário');
+    expect(options).toContain('Musical');
+    expect(options).toContain('Outro');
+    expect(options.filter((value) => value !== '' && value !== 'Outro')).toHaveLength(20);
+  });
+
+  it('should reveal a custom genre input when Outro is selected and store the typed value', async () => {
+    const calls: ItemInput[] = [];
+    const bridge = bridgeWith({
+      create: async (input) => {
+        calls.push(input);
+        return { ok: true, value: itemFromInput(input) };
+      },
+    });
+    const fixture = await setup(bridge, null, 'filme');
+
+    expect(host(fixture).querySelector('#item-genre-custom')).toBeNull();
+
+    setInputValue(fixture, '#item-title', 'Filme com gênero');
+    setInputValue(fixture, '#item-consumed-on', '2024-05-01');
+    setSelectValue(fixture, '#item-genre', 'Outro');
+    await settle(fixture);
+
+    expect(host(fixture).querySelector('#item-genre-custom')).not.toBeNull();
+
+    setInputValue(fixture, '#item-genre-custom', 'Cinema mudo');
+    await submit(fixture);
+
+    expect(calls[0]?.genre).toBe('Cinema mudo');
+  });
+
+  it('should store a curated genre when one is chosen', async () => {
+    const calls: ItemInput[] = [];
+    const bridge = bridgeWith({
+      create: async (input) => {
+        calls.push(input);
+        return { ok: true, value: itemFromInput(input) };
+      },
+    });
+    const fixture = await setup(bridge, null, 'filme');
+
+    setInputValue(fixture, '#item-title', 'Filme dramático');
+    setInputValue(fixture, '#item-consumed-on', '2024-05-01');
+    setSelectValue(fixture, '#item-genre', 'Drama');
+    await submit(fixture);
+
+    expect(calls[0]?.genre).toBe('Drama');
+  });
+
+  it('should omit the genre when none is chosen', async () => {
+    const calls: ItemInput[] = [];
+    const bridge = bridgeWith({
+      create: async (input) => {
+        calls.push(input);
+        return { ok: true, value: itemFromInput(input) };
+      },
+    });
+    const fixture = await setup(bridge, null, 'filme');
+
+    setInputValue(fixture, '#item-title', 'Filme sem gênero');
+    setInputValue(fixture, '#item-consumed-on', '2024-05-02');
+    await submit(fixture);
+
+    expect(calls[0]?.genre).toBeUndefined();
+  });
+
+  it('should preselect Outro and fill the custom genre when editing a free genre', async () => {
+    const fixture = await setup(
+      bridgeWith(),
+      makeItem({ type: 'filme', title: 'Filme', genre: 'Cinema mudo', director: ['Ana'] }),
+    );
+
+    expect(host(fixture).querySelector<HTMLSelectElement>('#item-genre')?.value).toBe('Outro');
+    expect(host(fixture).querySelector<HTMLInputElement>('#item-genre-custom')?.value).toBe(
+      'Cinema mudo',
+    );
+    expect(
+      host(fixture).querySelector('#item-director')?.closest('.tag-field')?.textContent,
+    ).toContain('Ana');
+  });
+
+  it('should preselect a curated genre when editing a film', async () => {
+    const fixture = await setup(
+      bridgeWith(),
+      makeItem({ type: 'filme', title: 'Filme', genre: 'Terror' }),
+    );
+
+    expect(host(fixture).querySelector<HTMLSelectElement>('#item-genre')?.value).toBe('Terror');
+    expect(host(fixture).querySelector('#item-genre-custom')).toBeNull();
+  });
+
+  it('should send every director added to the direction field', async () => {
+    const calls: ItemInput[] = [];
+    const bridge = bridgeWith({
+      create: async (input) => {
+        calls.push(input);
+        return { ok: true, value: itemFromInput(input) };
+      },
+    });
+    const fixture = await setup(bridge, null, 'filme');
+
+    setInputValue(fixture, '#item-title', 'Dois diretores');
+    setInputValue(fixture, '#item-consumed-on', '2024-05-01');
+    addTag(fixture, '#item-director', 'Ana Lima');
+    addTag(fixture, '#item-director', 'Beto Souza');
+    await settle(fixture);
+    await submit(fixture);
+
+    expect(calls[0]?.director).toEqual(['Ana Lima', 'Beto Souza']);
   });
 
   it('should offer the suggestions of the selected type', async () => {

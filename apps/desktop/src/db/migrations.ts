@@ -36,6 +36,17 @@ export const MIGRATIONS: Migration[] = [
       db.exec('CREATE TABLE IF NOT EXISTS setting (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     },
   },
+  {
+    version: 3,
+    description: 'adiciona genre a cofres anteriores',
+    up(db): void {
+      const columns = db.prepare('PRAGMA table_info(item)').all() as { name: string }[];
+
+      if (!columns.some((column) => column.name === 'genre')) {
+        db.exec('ALTER TABLE item ADD COLUMN genre TEXT');
+      }
+    },
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS.reduce(

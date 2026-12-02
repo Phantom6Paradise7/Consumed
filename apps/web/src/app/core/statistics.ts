@@ -3,17 +3,29 @@ import type { Item } from './bridge';
 export interface MonthBucket {
   month: number;
   label: string;
-  items: number;
-  pages: number;
+  count: number;
 }
 
-export interface Statistics {
-  year: number;
-  items: number;
+export interface FilmStatistics {
+  count: number;
+  averageRating: number | null;
+  topGenre: string | null;
+  topDirector: string | null;
+  months: MonthBucket[];
+}
+
+export interface BookStatistics {
+  count: number;
   pages: number;
   averageRating: number | null;
   topPublisher: string | null;
   months: MonthBucket[];
+}
+
+export interface Statistics {
+  year: number;
+  films: FilmStatistics;
+  books: BookStatistics;
 }
 
 const MONTH_LABELS = [
@@ -65,27 +77,44 @@ function emptyMonths(): MonthBucket[] {
   return MONTH_LABELS.map((label, index) => ({
     month: index + 1,
     label,
-    items: 0,
-    pages: 0,
+    count: 0,
   }));
 }
 
-function pickTopPublisher(counts: Map<string, number>): string | null {
+function increment(counts: Map<string, number>, value: string): void {
+  const trimmed = value.trim();
+
+  if (trimmed === '') {
+    return;
+  }
+
+  counts.set(trimmed, (counts.get(trimmed) ?? 0) + 1);
+}
+
+function pickTop(counts: Map<string, number>): string | null {
   let best: string | null = null;
   let bestCount = 0;
 
-  for (const [publisher, count] of counts) {
+  for (const [value, count] of counts) {
     if (
       best === null ||
       count > bestCount ||
-      (count === bestCount && publisher.localeCompare(best, 'pt-BR') < 0)
+      (count === bestCount && value.localeCompare(best, 'pt-BR') < 0)
     ) {
-      best = publisher;
+      best = value;
       bestCount = count;
     }
   }
 
   return best;
+}
+
+function average(values: number[]): number | null {
+  if (values.length === 0) {
+    return null;
+  }
+
+  return Math.round((values.reduce((total, value) => total + value, 0) / values.length) * 10) / 10;
 }
 
 export function availableYears(items: Item[]): number[] {
@@ -103,10 +132,16 @@ export function availableYears(items: Item[]): number[] {
 }
 
 export function computeStatistics(items: Item[], year: number): Statistics {
-  const months = emptyMonths();
-  const ratings: number[] = [];
+  const filmMonths = emptyMonths();
+  const bookMonths = emptyMonths();
+  const filmRatings: number[] = [];
+  const bookRatings: number[] = [];
+  const genres = new Map<string, number>();
+  const directors = new Map<string, number>();
   const publishers = new Map<string, number>();
-  let itemCount = 0;
+  let filmCount = 0;
+  let bookCount = 0;
+  let pages = 0;
 
   for (const item of items) {
     const parsed = parseConsumedOn(item.consumed_on);
@@ -115,46 +150,55 @@ export function computeStatistics(items: Item[], year: number): Statistics {
       continue;
     }
 
-    itemCount += 1;
+    if (item.type === 'filme') {
+      filmCount += 1;
+      filmMonths[parsed.month - 1]!.count += 1;
 
-    const bucket = months[parsed.month - 1];
-
-    if (bucket === undefined) {
+      if (item.rating !== undefined) {
+        filmRatings.push(item.rating);
+      }
+      if (item.genre !== undefined) {
+        increment(genres, item.genre);
+      }
+      for (const director of item.director ?? []) {
+        increment(directors, director);
+      }
       continue;
     }
 
-    bucket.items += 1;
-
-    if (item.type === 'livro' && item.pages !== undefined) {
-      bucket.pages += item.pages;
+    if (item.reading_status !== 'lido') {
+      continue;
     }
+
+    bookCount += 1;
+    bookMonths[parsed.month - 1]!.count += 1;
 
     if (item.rating !== undefined) {
-      ratings.push(item.rating);
+      bookRatings.push(item.rating);
     }
-
-    if (item.type === 'livro') {
-      const publisher = item.publisher?.trim() ?? '';
-
-      if (publisher !== '') {
-        publishers.set(publisher, (publishers.get(publisher) ?? 0) + 1);
-      }
+    if (item.pages !== undefined) {
+      pages += item.pages;
+    }
+    if (item.publisher !== undefined) {
+      increment(publishers, item.publisher);
     }
   }
 
-  const pages = months.reduce((total, bucket) => total + bucket.pages, 0);
-  const averageRating =
-    ratings.length === 0
-      ? null
-      : Math.round((ratings.reduce((total, rating) => total + rating, 0) / ratings.length) * 10) /
-        10;
-
   return {
     year,
-    items: itemCount,
-    pages,
-    averageRating,
-    topPublisher: pickTopPublisher(publishers),
-    months,
+    films: {
+      count: filmCount,
+      averageRating: average(filmRatings),
+      topGenre: pickTop(genres),
+      topDirector: pickTop(directors),
+      months: filmMonths,
+    },
+    books: {
+      count: bookCount,
+      pages,
+      averageRating: average(bookRatings),
+      topPublisher: pickTop(publishers),
+      months: bookMonths,
+    },
   };
 }

@@ -46,25 +46,6 @@
         >
           {{ formatRating(data.rating) }}
         </div>
-
-        <div class="dates">
-          @if (data.type === 'filme') {
-          <p class="meta-row">
-            <span class="meta-label">Assistido em:</span>
-            <span class="meta-value">{{ formatDate(data.consumed_on) }}</span>
-          </p>
-          } @else { @if (data.started_on) {
-          <p class="meta-row">
-            <span class="meta-label">Início da leitura:</span>
-            <span class="meta-value">{{ formatDate(data.started_on) }}</span>
-          </p>
-          } @if (data.finished_on) {
-          <p class="meta-row">
-            <span class="meta-label">Fim da leitura:</span>
-            <span class="meta-value">{{ formatDate(data.finished_on) }}</span>
-          </p>
-          } }
-        </div>
       </div>
     </div>
   </div>

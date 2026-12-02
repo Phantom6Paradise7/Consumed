@@ -17,62 +17,132 @@
     </select>
   </div>
 
-  @if (stats().items === 0) {
-  <p class="state">Nenhum item neste período.</p>
-  }
+  <section class="type-section" aria-label="Filmes">
+    <h2>FILMES</h2>
 
-  <div class="cards">
-    <article class="card">
-      <p class="card-label">Itens</p>
-      <p class="card-value">{{ stats().items }}</p>
-    </article>
+    @if (stats().films.count === 0) {
+    <p class="state">Nenhum filme neste período.</p>
+    } @else {
+    <div class="cards">
+      <article class="card">
+        <p class="card-label">Filmes assistidos</p>
+        <p class="card-value">{{ stats().films.count }}</p>
+      </article>
 
-    <article class="card">
-      <p class="card-label">Páginas lidas</p>
-      <p class="card-value">{{ stats().pages }}</p>
-    </article>
+      <article class="card">
+        <p class="card-label">Nota média</p>
+        <p class="card-value">{{ filmAverageLabel() }}</p>
+      </article>
 
-    <article class="card">
-      <p class="card-label">Nota média</p>
-      <p class="card-value">{{ averageLabel() }}</p>
-    </article>
+      <article class="card">
+        <p class="card-label">Gênero mais assistido</p>
+        <p class="card-value" [class.small]="genreLong()">{{ stats().films.topGenre ?? '—' }}</p>
+      </article>
 
-    <article class="card">
-      <p class="card-label">Editora mais lida</p>
-      <p class="card-value" [class.small]="publisherLong()">{{ stats().topPublisher ?? '—' }}</p>
-    </article>
-  </div>
+      <article class="card">
+        <p class="card-label">Direção mais frequente</p>
+        <p class="card-value" [class.small]="directorLong()">
+          {{ stats().films.topDirector ?? '—' }}
+        </p>
+      </article>
+    </div>
 
-  <svg
-    class="chart"
-    [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
-    role="img"
-    [attr.aria-label]="chartLabel()"
-  >
-    <line
-      class="axis"
-      [attr.x1]="chartPadding"
-      [attr.y1]="chartBaseline"
-      [attr.x2]="axisEnd"
-      [attr.y2]="chartBaseline"
-    />
+    <svg
+      class="chart"
+      [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
+      role="img"
+      [attr.aria-label]="filmChartLabel()"
+    >
+      <line
+        class="axis"
+        [attr.x1]="chartPadding"
+        [attr.y1]="chartBaseline"
+        [attr.x2]="axisEnd"
+        [attr.y2]="chartBaseline"
+      />
 
-    @for (bar of chart(); track bar.month) { @if (bar.items > 0) {
-    <rect
-      class="bar"
-      [attr.x]="bar.x"
-      [attr.y]="bar.y"
-      [attr.width]="bar.width"
-      [attr.height]="bar.height"
-    />
-    <text class="bar-value" [attr.x]="bar.centerX" [attr.y]="bar.valueY" text-anchor="middle">
-      {{ bar.items }}
-    </text>
+      @for (bar of filmChart(); track bar.month) { @if (bar.count > 0) {
+      <rect
+        class="bar"
+        [attr.x]="bar.x"
+        [attr.y]="bar.y"
+        [attr.width]="bar.width"
+        [attr.height]="bar.height"
+      />
+      <text class="bar-value" [attr.x]="bar.centerX" [attr.y]="bar.valueY" text-anchor="middle">
+        {{ bar.count }}
+      </text>
+      }
+      <text class="bar-label" [attr.x]="bar.centerX" y="245" text-anchor="middle">
+        {{ bar.label }}
+      </text>
+      }
+    </svg>
     }
-    <text class="bar-label" [attr.x]="bar.centerX" y="245" text-anchor="middle">
-      {{ bar.label }}
-    </text>
+  </section>
+
+  <section class="type-section" aria-label="Livros">
+    <h2>LIVROS</h2>
+
+    @if (stats().books.count === 0) {
+    <p class="state">Nenhum livro neste período.</p>
+    } @else {
+    <div class="cards">
+      <article class="card">
+        <p class="card-label">Livros lidos</p>
+        <p class="card-value">{{ stats().books.count }}</p>
+      </article>
+
+      <article class="card">
+        <p class="card-label">Páginas lidas</p>
+        <p class="card-value">{{ stats().books.pages }}</p>
+      </article>
+
+      <article class="card">
+        <p class="card-label">Nota média</p>
+        <p class="card-value">{{ bookAverageLabel() }}</p>
+      </article>
+
+      <article class="card">
+        <p class="card-label">Editora mais lida</p>
+        <p class="card-value" [class.small]="publisherLong()">
+          {{ stats().books.topPublisher ?? '—' }}
+        </p>
+      </article>
+    </div>
+
+    <svg
+      class="chart"
+      [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
+      role="img"
+      [attr.aria-label]="bookChartLabel()"
+    >
+      <line
+        class="axis"
+        [attr.x1]="chartPadding"
+        [attr.y1]="chartBaseline"
+        [attr.x2]="axisEnd"
+        [attr.y2]="chartBaseline"
+      />
+
+      @for (bar of bookChart(); track bar.month) { @if (bar.count > 0) {
+      <rect
+        class="bar"
+        [attr.x]="bar.x"
+        [attr.y]="bar.y"
+        [attr.width]="bar.width"
+        [attr.height]="bar.height"
+      />
+      <text class="bar-value" [attr.x]="bar.centerX" [attr.y]="bar.valueY" text-anchor="middle">
+        {{ bar.count }}
+      </text>
+      }
+      <text class="bar-label" [attr.x]="bar.centerX" y="245" text-anchor="middle">
+        {{ bar.label }}
+      </text>
+      }
+    </svg>
     }
-  </svg>
+  </section>
   }
 </section>

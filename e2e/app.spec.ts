@@ -23,6 +23,43 @@ async function expectNoEnglishText(locator: Locator): Promise<void> {
   }
 }
 
+async function resize(app: ElectronApplication, width: number, height: number): Promise<void> {
+  await app.evaluate(
+    ({ BrowserWindow }, size) => {
+      const window = BrowserWindow.getAllWindows()[0];
+
+      if (window !== undefined) {
+        window.setContentSize(size.width, size.height);
+      }
+    },
+    { width, height },
+  );
+  await new Promise((resolve) => setTimeout(resolve, 250));
+}
+
+/**
+ * O gerenciador de janelas pode "tilear" a janela recém-aberta e ignorar o
+ * redimensionamento. Alternar o fullscreen uma vez devolve o controle ao app.
+ */
+async function normalizeWindow(app: ElectronApplication): Promise<void> {
+  await app.evaluate(({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows()[0];
+
+    if (window !== undefined) {
+      window.setFullScreen(true);
+    }
+  });
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  await app.evaluate(({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows()[0];
+
+    if (window !== undefined) {
+      window.setFullScreen(false);
+    }
+  });
+  await new Promise((resolve) => setTimeout(resolve, 500));
+}
+
 function tempDir(prefix: string): string {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   tempDirs.push(dir);
@@ -236,4 +273,115 @@ test('exibe a navegação e as telas em pt-BR', async () => {
   await checkScreen('FILMES', 'FILMES');
   await checkScreen('LIVROS', 'LIVROS');
   await checkScreen('ESTATÍSTICAS', 'ESTATÍSTICAS');
+});
+
+test('posiciona o cabeçalho e a foto de perfil sem sobrepor a navegação', async () => {
+  const vault = tempDir('consumed-vault-');
+  const app = await launch({ vault });
+  const window = await app.firstWindow();
+
+  await expect(window.locator('nav.navbar')).toBeVisible();
+  await normalizeWindow(app);
+  await resize(app, 1440, 900);
+
+  const topbar = await window.locator('.topbar').boundingBox();
+  const banner = await window.locator('.profile-banner').boundingBox();
+  const navbar = await window.locator('nav.navbar').boundingBox();
+  const avatar = await window.locator('.avatar-slot').boundingBox();
+  const links = window.locator('nav.navbar a');
+  const firstLink = await links.nth(0).boundingBox();
+  const secondLink = await links.nth(1).boundingBox();
+  const thirdLink = await links.nth(2).boundingBox();
+  const fourthLink = await links.nth(3).boundingBox();
+
+  if (
+    topbar === null ||
+    banner === null ||
+    navbar === null ||
+    avatar === null ||
+    firstLink === null ||
+    secondLink === null ||
+    thirdLink === null ||
+    fourthLink === null
+  ) {
+    throw new Error('Elementos do cabeçalho não encontrados.');
+  }
+
+  expect(topbar.height).toBeCloseTo(72, 0);
+  expect(banner.height).toBeCloseTo(250, 0);
+  expect(navbar.height).toBeCloseTo(64, 0);
+  expect(banner.y + banner.height).toBeCloseTo(navbar.y, 0);
+  expect(avatar.width).toBeCloseTo(150, 0);
+  expect(avatar.height).toBeCloseTo(150, 0);
+  expect(avatar.x).toBeCloseTo(banner.x + 72, 0);
+  expect(avatar.y + avatar.height).toBeCloseTo(navbar.y + navbar.height - 8, 0);
+  expect(firstLink.x).toBeCloseTo(avatar.x + avatar.width + 32, 0);
+  expect(secondLink.x - (firstLink.x + firstLink.width)).toBeCloseTo(64, 0);
+  expect(thirdLink.x - (secondLink.x + secondLink.width)).toBeCloseTo(64, 0);
+  expect(fourthLink.x - (thirdLink.x + thirdLink.width)).toBeCloseTo(64, 0);
+
+  for (const link of await links.all()) {
+    await expect(link).toBeVisible();
+  }
+
+  const hitTargets = await window.evaluate(() => {
+    const centerOf = (selector: string): Element | null => {
+      const element = document.querySelector(selector);
+
+      if (element === null) {
+        return null;
+      }
+
+      const box = element.getBoundingClientRect();
+
+      return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    };
+
+    const avatarHit = centerOf('.avatar-slot');
+    const linkHit = centerOf('nav.navbar a');
+
+    return {
+      avatarOnTop: avatarHit !== null && avatarHit.closest('.avatar-slot') !== null,
+      firstLinkOnTop: linkHit !== null && linkHit.closest('nav.navbar a') !== null,
+    };
+  });
+
+  expect(hitTargets.avatarOnTop).toBe(true);
+  expect(hitTargets.firstLinkOnTop).toBe(true);
+
+  await resize(app, 1024, 900);
+
+  const smallAvatar = await window.locator('.avatar-slot').boundingBox();
+  const smallFirst = await links.nth(0).boundingBox();
+  const smallSecond = await links.nth(1).boundingBox();
+  const font = await links.nth(0).evaluate((element) => getComputedStyle(element).fontSize);
+  const overflow = await window.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+
+  expect(smallAvatar?.width).toBeCloseTo(120, 0);
+  expect(smallAvatar?.height).toBeCloseTo(120, 0);
+
+  if (smallFirst === null || smallSecond === null) {
+    throw new Error('Links do cabeçalho não encontrados em 1024px.');
+  }
+
+  expect(smallSecond.x - (smallFirst.x + smallFirst.width)).toBeCloseTo(24, 0);
+  expect(font).toBe('20px');
+  expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth);
+
+  await resize(app, 768, 900);
+
+  const overflowSmall = await window.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+
+  expect(overflowSmall.scrollWidth).toBeLessThanOrEqual(overflowSmall.clientWidth);
+
+  await window.getByRole('link', { name: 'FILMES' }).click();
+  await expect(window.getByRole('heading', { name: 'FILMES' })).toBeVisible();
+  await window.getByRole('link', { name: 'LIVROS' }).click();
+  await expect(window.getByRole('heading', { name: 'LIVROS' })).toBeVisible();
 });

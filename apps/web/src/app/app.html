@@ -39,30 +39,30 @@
       Remover
     </button>
     }
+  </div>
 
-    <div class="avatar-slot">
-      <button
-        type="button"
-        class="avatar-target"
-        aria-label="Alterar foto de perfil"
-        (click)="chooseAvatar()"
-      >
-        @if (avatarUrl(); as src) {
-        <img [src]="src" alt="" />
-        }
-      </button>
-
-      @if (avatarUrl()) {
-      <button
-        type="button"
-        class="remove remove-avatar"
-        aria-label="Remover foto de perfil"
-        (click)="removeAvatar()"
-      >
-        Remover
-      </button>
+  <div class="avatar-slot">
+    <button
+      type="button"
+      class="avatar-target"
+      aria-label="Alterar foto de perfil"
+      (click)="chooseAvatar()"
+    >
+      @if (avatarUrl(); as src) {
+      <img [src]="src" alt="" />
       }
-    </div>
+    </button>
+
+    @if (avatarUrl()) {
+    <button
+      type="button"
+      class="remove remove-avatar"
+      aria-label="Remover foto de perfil"
+      (click)="removeAvatar()"
+    >
+      Remover
+    </button>
+    }
   </div>
 </section>
 

@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS item (
   isbn TEXT,
   reading_status TEXT CHECK (reading_status IS NULL OR reading_status IN ('nao_lido', 'lendo', 'lido')),
   director TEXT,
+  genre TEXT,
   runtime_min INTEGER,
   screenplay_by TEXT,
   produced_by TEXT,
